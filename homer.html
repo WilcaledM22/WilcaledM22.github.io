@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,25 +17,21 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: #ffc600;
         }
-
         #cookie {
             cursor: pointer;
             transition: transform 0.1s;
             filter: drop-shadow(0 10px 15px #ffc600);
             user-select: none;
         }
-
         #cookie:active {
             transform: scale(0.95);
         }
-
         #score {
             font-size: 4rem;
             font-weight: bold;
             margin: 20px 0;
             text-shadow: 2px 2px 4px grey;
         }
-
         button {
             background-color: #219ebc;
             color: #ffc600;
@@ -49,33 +44,25 @@
             box-shadow: 0 4px #8ecae6;
             transition: all 0.2s;
         }
-
         button:hover {
             background-color: #0077b6;
             color: #ffc600;
         }
-
         button:active {
             box-shadow: 0 0px #8ecae6;
             transform: translateY(4px);
         }
-
         nav {
             text-align: center;
             background-color: #6abddc;
             padding: 15px;
             border-radius: 50px;
         }
-
-
         nav a {
-
             color: whitesmoke;
             font-weight: bold;
             padding: 10px 15px;
         }
-
-
         nav a:hover {
             background-color: #374151;
             color: whitesmoke;
@@ -88,7 +75,6 @@
         <a href="GetToSchool7/">My Game</a>
     </nav>
 </head>
-
 <body>
     <img src="images n stuff/homer-homer-simpson.gif" alt="Vector" width="400px" id="cookie" onclick="cookieToucher()">
     <div id="score">0</div>
@@ -96,22 +82,19 @@
     <button id="autoButton2" onclick="clickMultiplierUpgrade()">Upgrade Touch Multiplier (100 clicks) </button>
 
     <script>
-        //configuration 
-
-        //Autoclick 
         var autoclickAmount = 0;
         var autoclickCostPerLevel = 100;
         var autoclickCost = 100;
-
-        //clickMultiplier 
         var clickMultiplier = 1;
         var clickMultiplierCostPerLevel = 100;
         var clickMultiplierCost = 100;
-
         var score = 0;
         var scoreBox = document.getElementById("score");
         var autoButton = document.getElementById("autoButton");
-        var autoButton2 = document.getElementById("autoButton2"); // Added this line
+        var autoButton2 = document.getElementById("autoButton2");
+
+        var autoInterval = null;
+        var autoSpeed = 1000;
 
         function cookieToucher() {
             score = score + (1 * clickMultiplier);
@@ -126,6 +109,10 @@
                 autoclickCost = autoclickCost + 500;
                 autoButton.innerHTML = "Upgrade Auto-Touch (" + autoclickCost + " clicks)";
                 scoreBox.innerHTML = score;
+                
+                autoSpeed = Math.max(10, autoSpeed - 100);
+                startAutoLoop();
+                
                 saveGame();
             }
         }
@@ -147,27 +134,40 @@
             saveGame();
         }
 
+        function startAutoLoop() {
+            if (autoInterval) {
+                clearInterval(autoInterval);
+            }
+            autoInterval = setInterval(autoClick, autoSpeed);
+        }
+
         function saveGame() {
             var saveData = {
-
                 autoclickAmount: autoclickAmount,
                 autoclickCostPerLevel: autoclickCostPerLevel,
                 autoclickCost: autoclickCost,
                 clickMultiplier: clickMultiplier,
                 clickMultiplierCostPerLevel: clickMultiplierCostPerLevel,
                 clickMultiplierCost: clickMultiplierCost,
-                score: score
+                score: score,
+                autoSpeed: autoSpeed
             }
-
             var saveText = JSON.stringify(saveData);
-            console.log(saveText)
-            document.cookie = saveText;
+            console.log(saveText);
+            document.cookie = "homerGameSave=" + encodeURIComponent(saveText) + "; max-age=31536000; path=/";
         }
 
         function loadGame() {
-            var cookieText = document.cookie;
-            cookieText = JSON.parse(cookieText);
+            var nameEQ = "homerGameSave=";
+            var ca = document.cookie.split(';');
+            var cookieText = null;
+            for(var i=0;i < ca.length;i++) {
+                var c = ca[i].trim();
+                if (c.indexOf(nameEQ) == 0) cookieText = decodeURIComponent(c.substring(nameEQ.length,c.length));
+            }
+            if (!cookieText) return;
 
+            cookieText = JSON.parse(cookieText);
             autoclickAmount = cookieText.autoclickAmount;
             autoclickCostPerLevel = cookieText.autoclickCostPerLevel;
             autoclickCost = cookieText.autoclickCost;
@@ -175,15 +175,19 @@
             clickMultiplierCostPerLevel = cookieText.clickMultiplierCostPerLevel;
             clickMultiplierCost = cookieText.clickMultiplierCost;
             score = cookieText.score;
+            if (cookieText.autoSpeed !== undefined) {
+                autoSpeed = cookieText.autoSpeed;
+            } else {
+                autoSpeed = 1000;
+            }
+            
             autoButton.innerHTML = "Upgrade Auto-Touch (" + autoclickCost + " clicks)";
+            autoButton2.innerHTML = "Upgrade Touch Multiplier (" + clickMultiplierCost + " clicks)";
             scoreBox.innerHTML = score;
         }
 
-        setInterval(autoClick, 10);
-
         loadGame();
-
+        startAutoLoop();
     </script>
 </body>
-
 </html>
