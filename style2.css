@@ -1,0 +1,631 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+
+:root {
+  --asphalt: #07070a;
+  --panel: #15151e;
+  --panel-light: #20202b;
+  --line: #34343f;
+  --text: #ffffff;
+  --muted: #aaaabb;
+  --red: #e10600;
+  --red-bright: #ff241f;
+  --green: #00d2be;
+  --amber: #ffd12b;
+}
+
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(225, 6, 0, 0.16), transparent 22rem),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 2px, transparent 2px 12px),
+    linear-gradient(115deg, #050507 0%, #111118 55%, #08080b 100%);
+}
+
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(105deg, transparent 0 76%, rgba(225,6,0,.08) 76% 78%, transparent 78%),
+    repeating-linear-gradient(90deg, transparent 0 79px, rgba(255,255,255,.018) 80px 81px);
+}
+
+
+/* Header: race-bay banner */
+header {
+  position: relative;
+  z-index: 10;
+  min-height: 78px;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background:
+    linear-gradient(100deg, #09090c 0%, #17171f 62%, #09090c 62%, #e10600 62.4%, #09090c 63.5%, #09090c 100%);
+  border-bottom: 4px solid var(--red);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+}
+
+
+header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  width: min(32%, 360px);
+  height: 4px;
+  background: repeating-linear-gradient(135deg, #fff 0 7px, #111 7px 14px);
+  opacity: 0.75;
+}
+
+
+header h1 {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: clamp(1.15rem, 3vw, 1.65rem);
+  font-style: italic;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 #050607;
+  transform: skew(-5deg);
+}
+
+
+.controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+
+.util-btn {
+  border-radius: 2px;
+  clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
+  background: linear-gradient(180deg, #292932, #14141a);
+  color: white;
+  border: 1px solid #596476;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 4px 10px rgba(0,0,0,.25);
+  transition: 0.15s ease;
+}
+
+
+.util-btn:hover {
+  transform: translateY(-1px);
+  border-color: #8793a5;
+  background: linear-gradient(180deg, #4a5462, #303741);
+}
+
+
+.util-btn.danger {
+  background: linear-gradient(180deg, #aa0904, #610604);
+  border-color: #ef2b24;
+}
+
+
+.util-btn.danger:hover {
+  background: var(--red);
+  border-color: var(--red-bright);
+}
+
+
+/* Main layout */
+.game-container {
+  width: 100%;
+  max-width: 1280px;
+  flex: 1;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2.25rem);
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.15fr);
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+
+
+.garage-zone,
+.shop-zone {
+  position: relative;
+  min-height: 620px;
+  border-radius: 4px;
+  border: 1px solid #3a3a46;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.035), transparent 24%),
+    linear-gradient(145deg, rgba(30,30,38,.98), rgba(12,12,16,.98));
+  clip-path: polygon(0 0, 96% 0, 100% 3.5%, 100% 100%, 4% 100%, 0 96.5%);
+}
+
+
+.garage-zone {
+  overflow: hidden;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+
+.garage-zone::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  background: repeating-linear-gradient(90deg, #e10600 0 42px, #111116 42px 84px);
+}
+
+
+.garage-zone::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  z-index: 0;
+  background:
+    linear-gradient(165deg, transparent 48%, rgba(255,255,255,.055) 49%, transparent 50%) 0 0 / 78px 78px,
+    repeating-linear-gradient(90deg, transparent 0 74px, rgba(225,6,0,.12) 75px 77px);
+  mask-image: linear-gradient(to top, #000, transparent);
+}
+
+
+.stats-panel,
+.car-stage,
+.milestone-box {
+  position: relative;
+  z-index: 1;
+}
+
+
+.stats-panel {
+  width: 100%;
+  text-align: center;
+  padding-top: 0.5rem;
+}
+
+
+.cash-display {
+  color: #fff;
+  font-style: italic;
+  text-shadow: 5px 5px 0 var(--red), 0 0 20px rgba(225,6,0,.2);
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 3.2rem;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+
+
+.sub-stats {
+  margin: 1rem auto 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+
+.sub-stats span {
+  padding: 0.45rem 0.7rem;
+  border-radius: 2px;
+  border: 1px solid #454552;
+  background: rgba(8,10,13,.55);
+  transform: skew(-4deg);
+}
+
+
+.sub-stats strong {
+  color: var(--green);
+}
+
+
+/* Car: tire-like button in a garage lift bay */
+.car-stage {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  display: grid;
+  place-items: center;
+  margin: 1.25rem 0;
+}
+
+
+.car-stage::before {
+  content: "";
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  border: 3px solid #15151a;
+  box-shadow:
+    0 0 0 12px #050507,
+    0 0 0 15px #e10600,
+    0 18px 35px rgba(0,0,0,.65);
+}
+
+
+#car-btn {
+  position: relative;
+  z-index: 2;
+  width: 220px;
+  height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 5px solid #e10600;
+  border-radius: 50%;
+  color: #fff;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255,255,255,.13), transparent 26%),
+    repeating-conic-gradient(from 0deg, #272733 0 7deg, #111117 7deg 14deg);
+  box-shadow:
+    inset 0 0 0 8px #09090c,
+    0 0 0 7px #30303b,
+    0 0 42px rgba(225,6,0,.32);
+  transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+
+#car-btn::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  border: 1px dashed rgba(255,255,255,.12);
+  border-radius: 50%;
+}
+
+
+#car-btn:hover {
+  transform: scale(1.025);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 0 8px #09090c,
+    0 0 0 7px #30303b,
+    0 0 42px rgba(225,6,0,.32);
+}
+
+
+#car-btn:active {
+  transform: scale(.94);
+}
+
+
+.car-emoji {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font-size: 5.7rem;
+  line-height: 1;
+  filter: drop-shadow(7px 9px 3px rgba(0,0,0,.75));
+  margin-bottom: 0.35rem;
+  transform: skew(-7deg);
+}
+
+
+.click-prompt {
+  position: relative;
+  z-index: 1;
+  max-width: 150px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #fff;
+  font-family: Impact, "Arial Black", sans-serif;
+}
+
+
+.milestone-box {
+  width: min(100%, 360px);
+  text-align: center;
+  border-radius: 2px;
+  border: 1px solid #5d1b18;
+  border-left: 5px solid var(--red);
+  background: linear-gradient(90deg, rgba(225,6,0,.15), rgba(255,255,255,.02));
+  color: #fff;
+  clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
+  padding: 0.75rem 1rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+
+/* Parts counter */
+.shop-zone {
+  padding: 1.35rem;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% 96.5%, 96% 100%, 0 100%);
+}
+
+
+.shop-zone::before {
+  content: "PIT WALL • UPGRADES";
+  display: block;
+  margin: -1.35rem -1.35rem 1rem;
+  padding: 1.15rem 1.35rem;
+  color: #fff;
+  background:
+    linear-gradient(100deg, #b20702 0 72%, #15151b 72% 78%, #e10600 78% 100%);
+  border-bottom: 3px solid #fff;
+  font-family: Impact, "Arial Black", sans-serif;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  box-shadow: 0 5px 16px rgba(0,0,0,.25);
+}
+
+
+.shop-zone h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+
+.shop-list {
+  height: 535px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  padding: 2px 8px 2px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) #11151a;
+}
+
+
+.shop-list::-webkit-scrollbar {
+  width: 7px;
+}
+
+
+.shop-list::-webkit-scrollbar-track {
+  background: #11151a;
+}
+
+
+.shop-list::-webkit-scrollbar-thumb {
+  background: var(--red);
+  border-radius: 20px;
+}
+
+
+.upgrade-card {
+  position: relative;
+  min-height: 86px;
+  padding: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  border-left: 5px solid #555565;
+  border-radius: 2px;
+  background:
+    linear-gradient(105deg, rgba(255,255,255,.035), transparent 38%),
+    #1b1b24;
+  clip-path: polygon(0 0, 98% 0, 100% 18%, 100% 100%, 2% 100%, 0 82%);
+  transition: 0.18s ease;
+}
+
+
+.upgrade-card.affordable {
+  border-left-color: var(--green);
+  border-right-color: rgba(0,210,190,.45);
+  background:
+    linear-gradient(105deg, rgba(0,210,190,.10), transparent 45%),
+    #1b1b24;
+}
+
+
+.upgrade-card.locked {
+  opacity: 0.58;
+}
+
+
+.upgrade-header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+
+.upgrade-name {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 1.03rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-style: italic;
+}
+
+
+.upgrade-count {
+  border-radius: 2px;
+  background: #11151a;
+  color: #d1d1dc;
+  border: 1px solid #3a4350;
+  font-size: 0.72rem;
+  padding: 0.16rem 0.45rem;
+  font-weight: 800;
+}
+
+
+.upgrade-desc {
+  margin-top: 0.35rem;
+  color: #a5b0be;
+  font-size: 0.86rem;
+}
+
+
+.buy-btn {
+  flex: 0 0 auto;
+  min-width: 108px;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #f4f4f4;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f4f4f4, #bfc0c8);
+  color: #08080b;
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+  font-family: Impact, "Arial Black", sans-serif;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: 0.12s ease;
+}
+
+
+.buy-btn:hover:not(:disabled) {
+  filter: brightness(1.16);
+  transform: translateY(-1px);
+}
+
+
+.buy-btn:disabled {
+  border-color: #4b4b55;
+  background: #34343e;
+  color: #a0a0aa;
+  cursor: not-allowed;
+}
+
+
+/* Earnings animation */
+.floating-cash {
+  position: fixed;
+  pointer-events: none;
+  z-index: 999;
+  color: #77ff9e;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: 1px;
+  text-shadow: 0 3px 0 #0a2614, 0 5px 12px #000;
+  animation: floatUp 0.8s ease-out forwards;
+}
+
+
+@keyframes floatUp {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -20%) rotate(-2deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -145%) rotate(2deg);
+  }
+}
+
+
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+
+@media (max-width: 900px) {
+  .game-container {
+    grid-template-columns: 1fr;
+  }
+
+
+  .garage-zone {
+    min-height: 590px;
+  }
+
+
+  .shop-zone {
+    min-height: 500px;
+  }
+
+
+  .shop-list {
+    height: 420px;
+  }
+}
+
+
+@media (max-width: 520px) {
+  header {
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+
+  .controls {
+    flex-direction: column;
+  }
+
+
+  .util-btn {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.72rem;
+  }
+
+
+  .game-container {
+    padding: 0.75rem;
+  }
+
+
+  .garage-zone {
+    min-height: 520px;
+  }
+
+
+  .car-stage {
+    width: 230px;
+    height: 230px;
+  }
+
+
+  .car-stage::before {
+    width: 210px;
+    height: 210px;
+  }
+
+
+  #car-btn {
+    width: 190px;
+    height: 190px;
+  }
+
+
+  .car-emoji {
+    font-size: 4.8rem;
+  }
+
+
+  .upgrade-card {
+    align-items: flex-end;
+  }
+
+
+  .buy-btn {
+    min-width: 92px;
+  }
+}
+
+
+
+
+
