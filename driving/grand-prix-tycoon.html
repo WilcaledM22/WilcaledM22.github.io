@@ -144,19 +144,19 @@
 
     const tireTypes = {
       hard: {
-        name: 'Hard Tire', compound: 'HARD', color: '#f4f4f0', cost: 0, multiplier: 1,
+        name: 'Hard Tire', compound: 'HARD', color: '#f4f4f0', cost: 0, multiplier: 1, revVolume: 0.35,
         image: 'https://www.pirelli.com/tyres/car/next/motorsport/assets/images?url=https%3A%2F%2Ftyre24.pirelli.com%2Fmotorsport%2Fassets%2Fmotorsport%2Fcarousel%2Fpirelli-motorsport-car-Formula1-SlickTyres-white-2026.png&w=3840&q=75'
       },
       medium: {
-        name: 'Medium Tire', compound: 'MEDIUM', color: '#ffd12b', cost: 100000, multiplier: 2,
+        name: 'Medium Tire', compound: 'MEDIUM', color: '#ffd12b', cost: 100000, multiplier: 2, revVolume: 0.55,
         image: 'https://www.pirelli.com/tyres/car/next/motorsport/assets/images?url=https%3A%2F%2Ftyre24.pirelli.com%2Fmotorsport%2Fassets%2Fmotorsport%2Fcarousel%2Fpirelli-motorsport-car-Formula1-SlickTyres-yellow-2026.png&w=3840&q=75'
       },
       soft: {
-        name: 'Soft Tire', compound: 'SOFT', color: '#e10600', cost: 500000, multiplier: 5,
+        name: 'Soft Tire', compound: 'SOFT', color: '#e10600', cost: 500000, multiplier: 5, revVolume: 0.75,
         image: 'https://res.cloudinary.com/jerrick/image/upload/v1544394885/fv8jzggrpalfr9dnqm8b.png'
       },
       rain: {
-        name: 'Rain Tire', compound: 'RAIN', color: '#00aaff', cost: 100000000000000000000000000000000, multiplier: 1000,
+        name: 'Rain Tire', compound: 'RAIN', color: '#00aaff', cost: 10000000000000000000000000000000000000, multiplier: 100000, revVolume: 1,
         image: 'https://www.pirelli.com/tyres/car/next/motorsport/assets/images?url=https%3A%2F%2Ftyre24.pirelli.com%2Fmotorsport%2Fassets%2Fmotorsport%2Fbanners%2Fpirelli-motorsport-car-Formula1-WetTyres-blu-senzaombra-2026.png&w=3840&q=75'
       }
     };
@@ -177,7 +177,7 @@
     function playF1Rev() {
       const lapSound = new Audio(f1LapAudioSrc);
       lapSound.preload = 'auto';
-      lapSound.volume = 0.8;
+      lapSound.volume = tireTypes[gameState.selectedTire]?.revVolume ?? 0.35;
       lapSound.play().catch(() => {
         // The browser may block playback until the first user gesture.
       });
