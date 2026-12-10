@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#15151e">
+  <title>Grand Prix Tycoon</title>
+  <link rel="stylesheet" href="style2.css">
+</head>
+<body>
+<div id="flyby-layer" aria-hidden="true"></div>
+
+  <header>
+    <h1>GRAND PRIX TYCOON</h1>
+    <div class="controls">
+      <button id="save-btn" class="util-btn">Save Build</button>
+      <button id="reset-btn" class="util-btn danger">Reset Garage</button>
+    </div>
+  </header>
+
+  <main class="game-container">
+    <section class="garage-zone" aria-label="Vehicle tuning bay">
+      <div class="race-track" aria-hidden="true">
+        <div class="race-lane lane-one"><span class="background-car red-car">🏎️</span></div>
+        <div class="race-lane lane-two"><span class="background-car blue-car">🏎️</span></div>
+        <div class="race-lane lane-three"><span class="background-car yellow-car">🏎️</span></div>
+      </div>
+
+      <div class="stats-panel">
+        <div class="cash-display">$<span id="cash">0</span></div>
+        <div class="sub-stats">
+          <span>Shop Income: <strong>$<span id="cps">0</span>/sec</strong></span>
+          <span>Tune Value: <strong>$<span id="cpc">1</span>/click</strong></span>
+        </div>
+      </div>
+
+      <div class="car-stage">
+        <span class="click-prompt">Click to tune &amp; earn</span>
+        <span id="active-tire-label" class="active-tire-label">HARD • 1×</span>
+        <button id="car-btn" class="tire-hard" aria-label="Tune the car to earn cash">
+          <span class="car-emoji">🏎️</span>
+        </button>
+      </div>
+
+      <div class="milestone-box">
+        <p id="garage-rank">Rank: Backyard Mechanic</p>
+      </div>
+    </section>
+
+    <section class="shop-zone">
+      <h2>Garage Shop</h2>
+
+      <div class="shop-section tire-section">
+        <h3><span>01</span> Tire Compounds</h3>
+        <div id="tire-shop" class="tire-shop" aria-label="Tire compounds"></div>
+      </div>
+
+      <div class="shop-section upgrade-section">
+        <h3><span>02</span> Garage Upgrades</h3>
+        <div id="upgrades-list" class="shop-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // --- Game State ---
+    let gameState = {
+      cash: 0,
+      clickPower: 1,
+      cps: 0,
+      lifetimeEarned: 0,
+      selectedTire: 'hard',
+      ownedTires: ['hard'],
+      upgrades: [
+        { id: 'wrench', name: 'Impact Wrench', desc: '+$1 per click', baseCost: 15, count: 0, type: 'click', power: 1 },
+        { id: 'apprentice', name: 'Junior Mechanic', desc: '+$2 per second', baseCost: 50, count: 0, type: 'auto', power: 2 },
+        { id: 'turbo', name: 'Turbocharger Kit', desc: '+$8 per click', baseCost: 200, count: 0, type: 'click', power: 8 },
+        { id: 'lift', name: 'Hydraulic Car Lift', desc: '+$15 per second', baseCost: 550, count: 0, type: 'auto', power: 15 },
+        { id: 'nitrous', name: 'Nitrous System', desc: '+$25 per click', baseCost: 750, count: 0, type: 'click', power: 25 },
+        { id: 'paint', name: 'Custom Paint Booth', desc: '+$65 per second', baseCost: 1800, count: 0, type: 'auto', power: 65 },
+        { id: 'dyno', name: 'Dyno Tuning Bay', desc: '+$150 per second', baseCost: 2200, count: 0, type: 'auto', power: 150 },
+        { id: 'drag', name: 'Drag Strip Team', desc: '+$120 per click', baseCost: 6500, count: 0, type: 'click', power: 120 },
+        { id: 'dealership', name: 'Supercar Showroom', desc: '+$800 per second', baseCost: 10000, count: 0, type: 'auto', power: 800 },
+        { id: 'racetrack', name: 'Private Racetrack', desc: '+$3,000 per second', baseCost: 40000, count: 0, type: 'auto', power: 3000 },
+        { id: 'factory', name: 'Hypercar Factory', desc: '+$8,000 per second', baseCost: 50000, count: 0, type: 'auto', power: 8000 },
+        { id: 'proteam', name: 'Pro Racing Team', desc: '+$1,500 per click', baseCost: 125000, count: 0, type: 'click', power: 1500 },
+        { id: 'motorsport', name: 'Motorsport Empire', desc: '+$35,000 per second', baseCost: 250000, count: 0, type: 'auto', power: 35000 },
+        { id: 'ev', name: 'Hyper-EV Lab', desc: '+$12,000 per click', baseCost: 1000000, count: 0, type: 'click', power: 12000 },
+        { id: 'tires', name: 'Slick Tire Warehouse', desc: '+$125,000 per second', baseCost: 2200000, count: 0, type: 'auto', power: 125000 },
+        { id: 'ecu', name: 'Race ECU Suite', desc: '+$45,000 per click', baseCost: 3500000, count: 0, type: 'click', power: 45000 },
+        { id: 'chassis', name: 'Carbon Chassis Division', desc: '+$400,000 per second', baseCost: 5000000, count: 0, type: 'auto', power: 400000 },
+        { id: 'works', name: 'Factory Race Works', desc: '+$1,000,000 per second', baseCost: 10000000, count: 0, type: 'auto', power: 1000000 },
+        { id: 'wind', name: 'Formula Wind Tunnel', desc: '+$180,000 per click', baseCost: 15000000, count: 0, type: 'click', power: 180000 },
+        { id: 'engine', name: 'V16 Prototype Engine', desc: '+$3,000,000 per second', baseCost: 25000000, count: 0, type: 'auto', power: 3000000 },
+        { id: 'test', name: 'Le Mans Test Team', desc: '+$750,000 per click', baseCost: 50000000, count: 0, type: 'click', power: 750000 },
+        { id: 'aero', name: 'Active Aero Company', desc: '+$10,000,000 per second', baseCost: 75000000, count: 0, type: 'auto', power: 10000000 },
+        { id: 'fleet', name: 'Global Race Fleet', desc: '+$20,000,000 per second', baseCost: 150000000, count: 0, type: 'auto', power: 20000000 },
+        { id: 'rocket', name: 'Rocket-Assisted Hypercar', desc: '+$5,000,000 per click', baseCost: 300000000, count: 0, type: 'click', power: 5000000 },
+        { id: 'orbital', name: 'Orbital Track Network', desc: '+$100,000,000 per second', baseCost: 750000000, count: 0, type: 'auto', power: 100000000 },
+        { id: 'fusion', name: 'Fusion-Powered Garage', desc: '+$25,000,000 per click', baseCost: 1000000000, count: 0, type: 'click', power: 25000000 },
+        { id: 'planet', name: 'Planetary Racing League', desc: '+$500,000,000 per second', baseCost: 2500000000, count: 0, type: 'auto', power: 500000000 },
+        { id: 'quantum', name: 'Quantum Tuning Engine', desc: '+$200,000,000 per click', baseCost: 5000000000, count: 0, type: 'click', power: 200000000 },
+        { id: 'galaxy', name: 'Galactic Hypercar Empire', desc: '+$5,000,000,000 per second', baseCost: 10000000000, count: 0, type: 'auto', power: 5000000000 },
+        { id: 'dynaflow', name: 'Dyson-Sphere Dyno', desc: '+$25,000,000,000 per second', baseCost: 20000000000, count: 0, type: 'auto', power: 25000000000 },
+        { id: 'warp', name: 'Warp-Drive Assembly', desc: '+$50,000,000,000 per click', baseCost: 50000000000, count: 0, type: 'click', power: 50000000000 },
+        { id: 'neutron', name: 'Neutron Alloy Foundry', desc: '+$100,000,000,000 per second', baseCost: 75000000000, count: 0, type: 'auto', power: 100000000000 },
+        { id: 'darkmatter', name: 'Dark Matter ECU', desc: '+$300,000,000,000 per click', baseCost: 150000000000, count: 0, type: 'click', power: 300000000000 },
+        { id: 'antimatter', name: 'Antimatter Pit Crew', desc: '+$500,000,000,000 per second', baseCost: 250000000000, count: 0, type: 'auto', power: 500000000000 },
+        { id: 'singularity', name: 'Singularity Garage', desc: '+$1,500,000,000,000 per second', baseCost: 500000000000, count: 0, type: 'auto', power: 1500000000000 },
+        { id: 'starlane', name: 'Interstellar Racing League', desc: '+$2,000,000,000,000 per click', baseCost: 1000000000000, count: 0, type: 'click', power: 2000000000000 },
+        { id: 'cosmic', name: 'Cosmic Car Carrier', desc: '+$10,000,000,000,000 per second', baseCost: 2500000000000, count: 0, type: 'auto', power: 10000000000000 },
+        { id: 'timewarp', name: 'Temporal Tuning Bay', desc: '+$15,000,000,000,000 per click', baseCost: 5000000000000, count: 0, type: 'click', power: 15000000000000 },
+        { id: 'reality', name: 'Reality-Bending Racetrack', desc: '+$50,000,000,000,000 per second', baseCost: 10000000000000, count: 0, type: 'auto', power: 50000000000000 },
+        { id: 'multiverse', name: 'Multiverse Car Franchise', desc: '+$100,000,000,000,000 per second', baseCost: 25000000000000, count: 0, type: 'auto', power: 100000000000000 },
+        { id: 'dimension', name: 'Dimension-Hopping Transporter', desc: '+$250,000,000,000,000 per click', baseCost: 50000000000000, count: 0, type: 'click', power: 250000000000000 },
+        { id: 'paradox', name: 'Grandfather Paradox Engine', desc: '+$500,000,000,000,000 per second', baseCost: 100000000000000, count: 0, type: 'auto', power: 500000000000000 },
+        { id: 'creator', name: 'Creator-Class Hypercar', desc: '+$1,000,000,000,000,000 per click', baseCost: 250000000000000, count: 0, type: 'click', power: 1000000000000000 },
+        { id: 'universe', name: 'Universal Speedway', desc: '+$5,000,000,000,000,000 per second', baseCost: 500000000000000, count: 0, type: 'auto', power: 5000000000000000 },
+        { id: 'godgear', name: 'God-Tech Transmission', desc: '+$10,000,000,000,000,000 per click', baseCost: 1000000000000000, count: 0, type: 'click', power: 10000000000000000 },
+        { id: 'omnifleet', name: 'Omniversal Fleet', desc: '+$50,000,000,000,000,000 per second', baseCost: 2500000000000000, count: 0, type: 'auto', power: 50000000000000000 },
+        { id: 'infinity', name: 'Infinity-Point Garage', desc: '+$100,000,000,000,000,000 per click', baseCost: 5000000000000000, count: 0, type: 'click', power: 100000000000000000 },
+        { id: 'cosmos', name: 'Cosmic Motors Monopoly', desc: '+$1,000,000,000,000,000,000 per second', baseCost: 10000000000000000, count: 0, type: 'auto', power: 1000000000000000000 },
+        { id: 'frontal', name: 'Formula Bargeboard Studio', desc: '+$10,000,000,000,000,000,000 per second', baseCost: 25000000000000000, count: 0, type: 'auto', power: 10000000000000000000 },
+        { id: 'energy', name: 'ERS Energy Recovery Lab', desc: '+$25,000,000,000,000,000,000 per click', baseCost: 50000000000000000, count: 0, type: 'click', power: 25000000000000000000 },
+        { id: 'halo', name: 'Adaptive Halo Division', desc: '+$75,000,000,000,000,000,000 per second', baseCost: 100000000000000000, count: 0, type: 'auto', power: 75000000000000000000 },
+        { id: 'drs', name: 'Infinite DRS Network', desc: '+$250,000,000,000,000,000,000 per click', baseCost: 250000000000000000, count: 0, type: 'click', power: 250000000000000000000 },
+        { id: 'pitwall', name: 'Quantum Pit Wall', desc: '+$1,000,000,000,000,000,000,000 per second', baseCost: 500000000000000000, count: 0, type: 'auto', power: 1000000000000000000000 },
+        { id: 'paddock', name: 'Grand Prix Paddock Empire', desc: '+$5,000,000,000,000,000,000,000 per second', baseCost: 1000000000000000000, count: 0, type: 'auto', power: 5000000000000000000000 },
+        { id: 'podium', name: 'Podium Legacy Constructors', desc: '+$10,000,000,000,000,000,000,000 per click', baseCost: 2500000000000000000, count: 0, type: 'click', power: 10000000000000000000000 },
+        { id: 'championship', name: 'Championship Car Dynasty', desc: '+$50,000,000,000,000,000,000,000 per second', baseCost: 5000000000000000000, count: 0, type: 'auto', power: 50000000000000000000000 },
+        { id: 'prototype', name: 'Beyond-Prototype Skunkworks', desc: '+$100,000,000,000,000,000,000,000 per click', baseCost: 10000000000000000000, count: 0, type: 'click', power: 100000000000000000000000 },
+        { id: 'telemetry', name: 'Universal Telemetry Cloud', desc: '+$500,000,000,000,000,000,000,000 per second', baseCost: 25000000000000000000, count: 0, type: 'auto', power: 500000000000000000000000 },
+        { id: 'racecontrol', name: 'Race Control of Reality', desc: '+$1,000,000,000,000,000,000,000,000 per click', baseCost: 50000000000000000000, count: 0, type: 'click', power: 1000000000000000000000000 },
+        { id: 'grid', name: 'Infinite Grid Constructors', desc: '+$5,000,000,000,000,000,000,000,000 per second', baseCost: 100000000000000000000, count: 0, type: 'auto', power: 5000000000000000000000000 },
+        { id: 'apex', name: 'Apex Geometry Engine', desc: '+$10,000,000,000,000,000,000,000,000 per click', baseCost: 250000000000000000000, count: 0, type: 'click', power: 10000000000000000000000000 },
+        { id: 'titanium', name: 'Titanium-Speed Laboratory', desc: '+$50,000,000,000,000,000,000,000,000 per second', baseCost: 500000000000000000000, count: 0, type: 'auto', power: 50000000000000000000000000 },
+        { id: 'exhaust', name: 'Interdimensional Exhaust', desc: '+$100,000,000,000,000,000,000,000,000 per click', baseCost: 1000000000000000000000, count: 0, type: 'click', power: 100000000000000000000000000 },
+        { id: 'kerosene', name: 'Kinetic Core Engine', desc: '+$500,000,000,000,000,000,000,000,000 per second', baseCost: 2500000000000000000000, count: 0, type: 'auto', power: 500000000000000000000000000 },
+        { id: 'worldchamp', name: 'World Championship Federation', desc: '+$1,000,000,000,000,000,000,000,000,000 per click', baseCost: 5000000000000000000000, count: 0, type: 'click', power: 1000000000000000000000000000 },
+        { id: 'constellation', name: 'Constellation Race Series', desc: '+$5,000,000,000,000,000,000,000,000,000 per second', baseCost: 10000000000000000000000, count: 0, type: 'auto', power: 5000000000000000000000000000 },
+        { id: 'ultimate', name: 'Ultimate Velocity Supremacy', desc: '+$10,000,000,000,000,000,000,000,000,000 per click', baseCost: 25000000000000000000000, count: 0, type: 'click', power: 10000000000000000000000000000 }
+      ]
+    };
+
+    const tireTypes = {
+      hard: {
+        name: 'Hard Tire', compound: 'HARD', color: '#f4f4f0', cost: 0, multiplier: 1,
+        image: 'https://www.pirelli.com/tyres/car/next/motorsport/assets/images?url=https%3A%2F%2Ftyre24.pirelli.com%2Fmotorsport%2Fassets%2Fmotorsport%2Fcarousel%2Fpirelli-motorsport-car-Formula1-SlickTyres-white-2026.png&w=3840&q=75'
+      },
+      medium: {
+        name: 'Medium Tire', compound: 'MEDIUM', color: '#ffd12b', cost: 100000, multiplier: 2,
+        image: 'https://www.pirelli.com/tyres/car/next/motorsport/assets/images?url=https%3A%2F%2Ftyre24.pirelli.com%2Fmotorsport%2Fassets%2Fmotorsport%2Fcarousel%2Fpirelli-motorsport-car-Formula1-SlickTyres-yellow-2026.png&w=3840&q=75'
+      },
+      soft: {
+        name: 'Soft Tire', compound: 'SOFT', color: '#e10600', cost: 500000, multiplier: 5,
+        image: 'https://res.cloudinary.com/jerrick/image/upload/v1544394885/fv8jzggrpalfr9dnqm8b.png'
+      },
+      rain: {
+        name: 'Rain Tire', compound: 'RAIN', color: '#00aaff', cost: 100000000000000000000000000000000, multiplier: 1000,
+        image: 'https://www.pirelli.com/tyres/car/next/motorsport/assets/images?url=https%3A%2F%2Ftyre24.pirelli.com%2Fmotorsport%2Fassets%2Fmotorsport%2Fbanners%2Fpirelli-motorsport-car-Formula1-WetTyres-blu-senzaombra-2026.png&w=3840&q=75'
+      }
+    };
+
+    // --- DOM Elements ---
+    const cashEl = document.getElementById('cash');
+    const cpsEl = document.getElementById('cps');
+    const cpcEl = document.getElementById('cpc');
+    const carBtn = document.getElementById('car-btn');
+    const tireShopEl = document.getElementById('tire-shop');
+    const activeTireLabel = document.getElementById('active-tire-label');
+    const upgradesListEl = document.getElementById('upgrades-list');
+    const rankEl = document.getElementById('garage-rank');
+
+    // --- F1 Racing Audio ---
+    const f1LapAudioSrc = 'wings-of-freedom-f1.mp3';
+
+    function playF1Rev() {
+      const lapSound = new Audio(f1LapAudioSrc);
+      lapSound.preload = 'auto';
+      lapSound.volume = 0.8;
+      lapSound.play().catch(() => {
+        // The browser may block playback until the first user gesture.
+      });
+
+      lapSound.addEventListener('ended', () => lapSound.remove(), { once: true });
+    }
+
+    // --- Sound Effects ---
+    let audioContext = null;
+
+    function getAudioContext() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioContext = new AudioContextClass();
+      }
+      if (audioContext?.state === 'suspended') audioContext.resume();
+      return audioContext;
+    }
+
+    function playCarRev() {
+      const context = getAudioContext();
+      if (!context) return;
+
+      const now = context.currentTime;
+      const duration = 1.45;
+      const masterGain = context.createGain();
+      const compressor = context.createDynamicsCompressor();
+
+      compressor.threshold.value = -20;
+      compressor.knee.value = 8;
+      compressor.ratio.value = 7;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.2;
+
+      masterGain.gain.setValueAtTime(0.0001, now);
+      masterGain.gain.exponentialRampToValueAtTime(0.28, now + 0.08);
+      masterGain.gain.setValueAtTime(0.28, now + 0.9);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      masterGain.connect(compressor);
+      compressor.connect(context.destination);
+
+      // High-RPM engine harmonics with a six-cylinder Formula-car howl.
+      const notes = [
+        { type: 'sawtooth', base: 110, peak: 920, gain: 0.38 },
+        { type: 'square', base: 220, peak: 1840, gain: 0.12 },
+        { type: 'triangle', base: 330, peak: 2760, gain: 0.10 },
+        { type: 'sine', base: 440, peak: 3680, gain: 0.14 }
+      ];
+
+      notes.forEach((note) => {
+        const oscillator = context.createOscillator();
+        const filter = context.createBiquadFilter();
+        const gain = context.createGain();
+
+        oscillator.type = note.type;
+        oscillator.frequency.setValueAtTime(note.base, now);
+        oscillator.frequency.exponentialRampToValueAtTime(note.peak, now + 0.55);
+        oscillator.frequency.setValueAtTime(note.peak, now + 0.56);
+        oscillator.frequency.exponentialRampToValueAtTime(note.peak * 0.82, now + 1.05);
+        oscillator.frequency.exponentialRampToValueAtTime(note.base * 0.9, now + duration);
+        oscillator.detune.value = -8 + Math.random() * 16;
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1800, now);
+        filter.frequency.exponentialRampToValueAtTime(9000, now + 0.55);
+        filter.frequency.exponentialRampToValueAtTime(2200, now + duration);
+        filter.Q.value = 4;
+
+        gain.gain.setValueAtTime(note.gain, now);
+        gain.gain.setValueAtTime(note.gain, now + 0.9);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        oscillator.connect(filter);
+        filter.connect(gain);
+        gain.connect(masterGain);
+        oscillator.start(now);
+        oscillator.stop(now + duration);
+      });
+
+      // Turbo whistle sweeps upward with throttle and spins down afterward.
+      const turbo = context.createOscillator();
+      const turboFilter = context.createBiquadFilter();
+      const turboGain = context.createGain();
+      turbo.type = 'sine';
+      turbo.frequency.setValueAtTime(1900, now);
+      turbo.frequency.exponentialRampToValueAtTime(6200, now + 0.72);
+      turbo.frequency.exponentialRampToValueAtTime(2100, now + duration);
+      turboFilter.type = 'bandpass';
+      turboFilter.frequency.value = 4200;
+      turboFilter.Q.value = 1.5;
+      turboGain.gain.setValueAtTime(0.0001, now);
+      turboGain.gain.exponentialRampToValueAtTime(0.10, now + 0.22);
+      turboGain.gain.setValueAtTime(0.10, now + 0.82);
+      turboGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      turbo.connect(turboFilter);
+      turboFilter.connect(turboGain);
+      turboGain.connect(masterGain);
+      turbo.start(now);
+      turbo.stop(now + duration);
+
+      // Crisp intake/exhaust texture.
+      const noiseLength = Math.floor(context.sampleRate * duration);
+      const noiseBuffer = context.createBuffer(1, noiseLength, context.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      let rumble = 0;
+      for (let i = 0; i < noiseLength; i++) {
+        const white = Math.random() * 2 - 1;
+        rumble = rumble * 0.92 + white * 0.08;
+        noiseData[i] = white * 0.25 + rumble * 0.75;
+      }
+
+      const noise = context.createBufferSource();
+      const noiseFilter = context.createBiquadFilter();
+      const noiseGain = context.createGain();
+      noise.buffer = noiseBuffer;
+      noiseFilter.type = 'highpass';
+      noiseFilter.frequency.setValueAtTime(1100, now);
+      noiseFilter.frequency.exponentialRampToValueAtTime(5200, now + 0.75);
+      noiseFilter.frequency.exponentialRampToValueAtTime(900, now + duration);
+      noiseFilter.Q.value = 0.8;
+      noiseGain.gain.setValueAtTime(0.0001, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.09, now + 0.16);
+      noiseGain.gain.setValueAtTime(0.09, now + 0.85);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(masterGain);
+      noise.start(now);
+      noise.stop(now + duration);
+
+      // Repeated exhaust crackles as the throttle releases.
+      for (let i = 0; i < 7; i++) {
+        const popTime = now + 0.88 + i * 0.075 + Math.random() * 0.025;
+        const popLength = 0.025 + Math.random() * 0.025;
+        const popBuffer = context.createBuffer(1, Math.floor(context.sampleRate * popLength), context.sampleRate);
+        const popData = popBuffer.getChannelData(0);
+        for (let j = 0; j < popData.length; j++) {
+          popData[j] = (Math.random() * 2 - 1) * (1 - j / popData.length);
+        }
+
+        const crack = context.createBufferSource();
+        const crackFilter = context.createBiquadFilter();
+        const crackGain = context.createGain();
+        crack.buffer = popBuffer;
+        crackFilter.type = 'bandpass';
+        crackFilter.frequency.value = 1800 + Math.random() * 1800;
+        crackFilter.Q.value = 1.8;
+        crackGain.gain.setValueAtTime(0.001, popTime);
+        crackGain.gain.exponentialRampToValueAtTime(0.11 + Math.random() * 0.06, popTime + 0.004);
+        crackGain.gain.exponentialRampToValueAtTime(0.0001, popTime + popLength);
+        crack.connect(crackFilter);
+        crackFilter.connect(crackGain);
+        crackGain.connect(masterGain);
+        crack.start(popTime);
+      }
+    }
+
+    const chaChingAudioSrc = 'cha-ching.mp3';
+
+    function playChaChing() {
+      const chaChing = new Audio(chaChingAudioSrc);
+      chaChing.volume = 1;
+      chaChing.play().catch(() => {
+        // The browser may block playback until the first user gesture.
+      });
+
+      chaChing.addEventListener('ended', () => chaChing.remove(), { once: true });
+    }
+
+    // --- Load Saved Data ---
+    function loadGame() {
+      const saved = localStorage.getItem('garageTycoonSave');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        gameState.cash = parsed.cash || 0;
+        gameState.lifetimeEarned = parsed.lifetimeEarned || gameState.cash;
+        if (Array.isArray(parsed.ownedTires) && parsed.ownedTires.length) {
+          gameState.ownedTires = parsed.ownedTires;
+        }
+        if (!gameState.ownedTires.includes('hard')) {
+          gameState.ownedTires.unshift('hard');
+        }
+        if (tireTypes[parsed.selectedTire] && gameState.ownedTires.includes(parsed.selectedTire)) {
+          gameState.selectedTire = parsed.selectedTire;
+        } else {
+          gameState.selectedTire = 'hard';
+        }
+        if (parsed.upgrades) {
+          parsed.upgrades.forEach((savedUpg, index) => {
+            if (gameState.upgrades[index]) {
+              gameState.upgrades[index].count = savedUpg.count;
+            }
+          });
+        }
+        recalculateStats();
+      }
+    }
+
+    function saveGame() {
+      localStorage.setItem('garageTycoonSave', JSON.stringify(gameState));
+    }
+
+    // --- Recalculate Click & Passive Income ---
+    function recalculateStats() {
+      let clickTotal = 1;
+      let autoTotal = 0;
+
+      gameState.upgrades.forEach(u => {
+        if (u.type === 'click') clickTotal += u.count * u.power;
+        if (u.type === 'auto') autoTotal += u.count * u.power;
+      });
+
+      gameState.clickPower = clickTotal * tireTypes[gameState.selectedTire].multiplier;
+      gameState.cps = autoTotal;
+    }
+
+    function getUpgradeCost(upgrade) {
+      return Math.floor(upgrade.baseCost * Math.pow(1.18, upgrade.count));
+    }
+
+    // --- Compact Number Formatting ---
+    function formatMoney(value) {
+      if (!Number.isFinite(value)) return '0';
+      const absolute = Math.abs(value);
+      const units = [
+        { value: 1e33, suffix: 'Dc' },
+        { value: 1e30, suffix: 'No' },
+        { value: 1e27, suffix: 'Oc' },
+        { value: 1e24, suffix: 'Sp' },
+        { value: 1e21, suffix: 'Sx' },
+        { value: 1e18, suffix: 'Qi' },
+        { value: 1e15, suffix: 'Qa' },
+        { value: 1e12, suffix: 'T' },
+        { value: 1e9, suffix: 'B' },
+        { value: 1e6, suffix: 'M' },
+        { value: 1e3, suffix: 'K' }
+      ];
+
+      if (absolute < 1000) {
+        return Math.floor(value).toLocaleString();
+      }
+
+      for (const unit of units) {
+        if (absolute >= unit.value) {
+          const scaled = value / unit.value;
+          const digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2;
+          return `${scaled.toFixed(digits).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1')}${unit.suffix}`;
+        }
+      }
+    }
+
+    function formatUpgradeDesc(desc) {
+      return desc.replace(/\$([\d,]+)/g, (match, number) => {
+        return '$' + formatMoney(Number(number.replace(/,/g, '')));
+      });
+    }
+
+    // --- Tire Compound Shop ---
+    function applySelectedTire() {
+      const tire = tireTypes[gameState.selectedTire];
+      carBtn.className = carBtn.className.replace(/tire-[a-z]+/g, '').trim();
+      carBtn.classList.add(`tire-${gameState.selectedTire}`);
+      carBtn.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)), url('${tire.image}')`;
+      carBtn.style.backgroundPosition = 'center';
+      carBtn.style.backgroundRepeat = 'no-repeat';
+      carBtn.style.backgroundSize = 'cover';
+      activeTireLabel.textContent = `${tire.compound} • ${tire.multiplier}×`;
+    }
+
+    function renderTireShop() {
+      tireShopEl.innerHTML = '';
+
+      Object.entries(tireTypes).forEach(([id, tire]) => {
+        const owned = gameState.ownedTires.includes(id);
+        const active = gameState.selectedTire === id;
+        const canAfford = gameState.cash >= tire.cost;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `tire-option tire-${id}${active ? ' active' : ''}${owned ? ' owned' : ''}`;
+        card.style.setProperty('--tire-color', tire.color);
+        card.innerHTML = `
+          <span class="tire-swatch"></span>
+          <span class="tire-option-name">${tire.name}</span>
+          <span class="tire-option-action">${active ? 'Equipped' : owned ? 'Equip' : canAfford ? '$' + formatMoney(tire.cost) : 'LOCKED • $' + formatMoney(tire.cost)}</span>
+        `;
+
+        card.disabled = !owned && !canAfford;
+        card.addEventListener('click', () => {
+          if (!owned) {
+            if (gameState.cash < tire.cost) return;
+            gameState.cash -= tire.cost;
+            gameState.ownedTires.push(id);
+            playChaChing();
+          }
+          gameState.selectedTire = id;
+          recalculateStats();
+          applySelectedTire();
+          renderTireShop();
+          updateUI();
+        });
+
+        tireShopEl.appendChild(card);
+      });
+
+      applySelectedTire();
+    }
+
+    // --- Render Shop ---
+    function renderShop() {
+      upgradesListEl.innerHTML = '';
+
+      gameState.upgrades.forEach((u, index) => {
+        const cost = getUpgradeCost(u);
+        const canAfford = gameState.cash >= cost;
+        const isUnlocked = u.count > 0 || canAfford;
+
+        const card = document.createElement('div');
+        card.className = `upgrade-card ${canAfford ? 'affordable' : 'locked'}`;
+        card.innerHTML = `
+          <div class="upgrade-info">
+            <div class="upgrade-header">
+              <span class="upgrade-name">${isUnlocked ? u.name : '🔒 Classified Upgrade'} </span>
+              <span class="upgrade-count">Owned: ${u.count}</span>
+            </div>
+            <p class="upgrade-desc">${isUnlocked ? formatUpgradeDesc(u.desc) : `Unlock at $${formatMoney(cost)} cash`}</p>
+          </div>
+          <button class="buy-btn" ${!canAfford ? 'disabled' : ''} data-index="${index}">
+            ${canAfford ? '$' + formatMoney(cost) : 'LOCKED'}
+          </button>
+        `;
+
+        card.querySelector('.buy-btn').addEventListener('click', () => buyUpgrade(index));
+        upgradesListEl.appendChild(card);
+      });
+    }
+
+    // --- Buy Upgrade ---
+    function buyUpgrade(index) {
+      const upgrade = gameState.upgrades[index];
+      const cost = getUpgradeCost(upgrade);
+
+      if (gameState.cash >= cost) {
+        gameState.cash -= cost;
+        upgrade.count++;
+        recalculateStats();
+        playChaChing();
+        updateUI();
+        renderShop();
+      }
+    }
+
+    // --- Tire Spin & Smoke ---
+    function spawnTireSmoke(button) {
+      const rect = button.getBoundingClientRect();
+      const smokeCount = 12;
+
+      for (let i = 0; i < smokeCount; i++) {
+        const puff = document.createElement('span');
+        puff.className = 'tire-smoke';
+
+        const angle = (Math.PI * 2 * i) / smokeCount + (Math.random() - 0.5) * 0.45;
+        const distance = 65 + Math.random() * 35;
+        const xDistance = Math.cos(angle) * distance;
+        const yDistance = Math.sin(angle) * distance * 0.45;
+
+        puff.style.left = `${rect.left + rect.width / 2}px`;
+        puff.style.top = `${rect.top + rect.height * 0.72}px`;
+        puff.style.setProperty('--smoke-x', `${xDistance}px`);
+        puff.style.setProperty('--smoke-y', `${yDistance - 20 - Math.random() * 35}px`);
+        puff.style.setProperty('--smoke-size', `${28 + Math.random() * 32}px`);
+        puff.style.animationDelay = `${Math.random() * 0.12}s`;
+
+        document.body.appendChild(puff);
+        setTimeout(() => puff.remove(), 1300);
+      }
+    }
+
+    carBtn.addEventListener('click', (e) => {
+      carBtn.classList.remove('spinning');
+      void carBtn.offsetWidth;
+      carBtn.classList.add('spinning');
+      spawnTireSmoke(carBtn);
+
+      playF1Rev();
+      gameState.cash += gameState.clickPower;
+      gameState.lifetimeEarned += gameState.clickPower;
+      spawnFloatingText(e.clientX, e.clientY, `+$${formatMoney(gameState.clickPower)}`);
+      updateUI();
+    });
+
+    carBtn.addEventListener('animationend', () => {
+      carBtn.classList.remove('spinning');
+    });
+
+    function spawnFloatingText(x, y, text) {
+      const floater = document.createElement('div');
+      floater.className = 'floating-cash';
+      floater.textContent = text;
+      floater.style.left = `${x}px`;
+      floater.style.top = `${y}px`;
+      document.body.appendChild(floater);
+
+      setTimeout(() => floater.remove(), 800);
+    }
+
+    // --- Rank Progression ---
+    function updateRank() {
+      const c = gameState.lifetimeEarned;
+      const ranks = [
+        [10, 'Oil-Change Rookie', '🚗'],
+        [50, 'Backyard Mechanic', '🔧'],
+        [250, 'Neighborhood Pit Crew', '🏁'],
+        [1_000, 'Garage Apprentice', '🧰'],
+        [2_500, 'Local Car Collector', '🚙'],
+        [5_000, 'Street Build Specialist', '🛠️'],
+        [10_000, 'Night-Racer Mechanic', '🌙'],
+        [25_000, 'Performance Workshop', '⚙️'],
+        [50_000, 'Track-Day Organizer', '🏎️'],
+        [100_000, 'Drift Team Driver', '💨'],
+        [250_000, 'Tuner Shop Champion', '🏆'],
+        [500_000, 'Supercar Dealer', '💎'],
+        [1_000_000, 'Hyper-EV Pioneer', '⚡'],
+        [5_000_000, 'Race Engineer', '📐'],
+        [15_000_000, 'Dyno Laboratory Director', '🔬'],
+        [50_000_000, 'Le Mans Legend', '🏁'],
+        [150_000_000, 'Motorsport Franchise CEO', '👑'],
+        [500_000_000, 'Continental Racing Baron', '🌍'],
+        [1_000_000_000, 'Global Hypercar Mogul', '🚀'],
+        [2_500_000_000, 'International Powerhouse', '🌐'],
+        [5_000_000_000, 'Quantum Garage Architect', '⚛️'],
+        [10_000_000_000, 'Galactic Racing Tycoon', '🌌'],
+        [25_000_000_000, 'Stellar Test Driver', '☄️'],
+        [100_000, 'Solar System Champion', '☀️'],
+        [250_000, 'Nebula Speedway Owner', '🌠'],
+        [500_000, 'Dark-Matter Engineer', '🕳️'],
+        [1_000_000_000_000, 'Singularity Racing CEO', '🌀'],
+        [5_000_000_000_000, 'Warp-Track Pioneer', '✴️'],
+        [15_000_000_000_000, 'Interstellar Manufacturer', '🛰️'],
+        [50_000_000_000_000, 'Dimensional Test Pilot', '🛸'],
+        [100_000_000_000_000, 'Time Trial Immortal', '⏳'],
+        [250_000_000_000_000, 'Multiverse Constructor', '🔷'],
+        [500_000_000_000_000, 'Reality Racer', '🧿'],
+        [1_000_000_000_000_000, 'Creator-Class Tuner', '✨'],
+        [2_500_000_000_000_000, 'Universal Parts Emperor', '♛'],
+        [5_000_000_000_000_000, 'Cosmic Motors Monarch', '👑'],
+        [10_000_000_000_000_000, 'God-Tech Mechanic', '🔱'],
+        [25_000_000_000_000_000, 'Omniverse Workshop', '🕸️'],
+        [50_000_000_000_000_000, 'Law-of-Physics Breaker', '📏'],
+        [100_000_000_000_000_000, 'Infinity Raceway Founder', '♾️'],
+        [250_000_000_000_000_000, 'Beyond-Reality Champion', '🔮'],
+        [500_000_000_000_000_000, 'Eternal Garage Sovereign', '🏰'],
+        [1_000_000_000_000_000_000, 'Cosmic Hypercar Legend', '🌈'],
+        [5_000_000_000_000_000_000, 'All-Reality Fleet Commander', '🪐'],
+        [10_000_000_000_000_000_000, 'Master of Every Timeline', '⌛'],
+        [25_000_000_000_000_000_000, 'Universe-Origin Architect', '🌠'],
+        [100_000_000_000_000_000_000, 'Existence-Speed Record Holder', '💫'],
+        [250_000_000_000_000_000_000, 'The First Hypermechanic', '🛠️'],
+        [500_000_000_000_000_000_000, 'Keeper of the Final Circuit', '🗝️'],
+        [1_000_000_000_000_000_000_000, 'Absolute Speed Sovereign', '⚡'],
+        [5_000_000_000_000_000_000_000, 'Formula Rookie', '🏁'],
+        [25_000_000_000_000_000_000_000, 'Junior Team Reserve', '🪖'],
+        [100_000_000_000_000_000_000_000, 'Formula Academy Star', '⭐'],
+        [500_000_000_000_000_000_000_000, 'F2 Championship Contender', '🏆'],
+        [1_000_000_000_000_000_000_000_000, 'F1 Test Driver', '🧪'],
+        [5_000_000_000_000_000_000_000_000, 'Rookie Grand Prix Driver', '🏎️'],
+        [25_000_000_000_000_000_000_000_000, 'Podium Finisher', '🥉'],
+        [100_000_000_000_000_000_000_000_000, 'Grand Prix Winner', '🥇'],
+        [500_000_000_000_000_000_000_000_000, 'Sprint Race Champion', '💨'],
+        [1_000_000_000_000_000_000_000_000_000, 'Pole Position Legend', '🚩'],
+        [5_000_000_000_000_000_000_000_000_000, 'Qualifying Master', '⏱️'],
+        [25_000_000_000_000_000_000_000_000_000, 'Team Principal', '📋'],
+        [100_000_000_000_000_000_000_000_000_000, 'Race Strategist', '🧠'],
+        [500_000_000_000_000_000_000_000_000_000, 'Engineering Director', '⚙️'],
+        [1_000_000_000_000_000_000_000_000_000_000, 'World Constructors Champion', '🏭'],
+        [5_000_000_000_000_000_000_000_000_000_000, 'World Drivers Champion', '👑'],
+        [25_000_000_000_000_000_000_000_000_000_000, 'Triple Crown Driver', '3️⃣'],
+        [100_000_000_000_000_000_000_000_000_000_000, 'Hall of Fame Legend', '🏛️'],
+        [500_000_000_000_000_000_000_000_000_000_000, 'F1 Team Owner', '💼'],
+        [1_000_000_000_000_000_000_000_000_000_000_000, 'Formula Federation President', '🎖️'],
+        [5_000_000_000_000_000_000_000_000_000_000_000, 'Grand Prix Planetary Champion', '🌍'],
+        [25_000_000_000_000_000_000_000_000_000_000_000, 'Galactic Grand Prix Champion', '🌌'],
+        [100_000_000_000_000_000_000_000_000_000_000, 'Interstellar Team Principal', '🛰️'],
+        [500_000_000_000_000_000_000_000_000_000, 'Quantum Racing Champion', '⚛️'],
+        [1_000_000_000_000_000_000_000_000_000_000_000, 'Time-Trial Pole Legend', '⌛'],
+        [5_000_000_000_000_000_000_000_000_000_000_000, 'Reality Grand Prix Champion', '🧿'],
+        [25_000_000_000_000_000_000_000_000_000_000_000, 'Multiverse Constructors Champion', '♾️'],
+        [100_000_000_000_000_000_000_000_000_000_000_000, 'Ultima Apex Champion', '🏆']
+      ];
+
+      let rank = 'Unknown Garage Rookie';
+      let carIcon = '🚗';
+      for (const [threshold, rankName, icon] of ranks) {
+        if (c >= threshold) {
+          rank = rankName;
+          carIcon = icon;
+        } else {
+          break;
+        }
+      }
+
+      rankEl.textContent = `Rank: ${rank}`;
+      document.querySelector('.car-emoji').textContent = carIcon;
+    }
+
+    // --- Update UI Numbers ---
+    function updateUI() {
+      cashEl.textContent = formatMoney(Math.floor(gameState.cash));
+      cpsEl.textContent = formatMoney(gameState.cps);
+      cpcEl.textContent = formatMoney(gameState.clickPower);
+      updateRank();
+
+      tireShopEl.querySelectorAll('.tire-option').forEach((card, index) => {
+        const id = Object.keys(tireTypes)[index];
+        const tire = tireTypes[id];
+        const owned = gameState.ownedTires.includes(id);
+        const active = gameState.selectedTire === id;
+        const action = card.querySelector('.tire-option-action');
+        action.textContent = active ? 'Equipped' : owned ? 'Equip' : gameState.cash >= tire.cost ? '$' + formatMoney(tire.cost) : 'LOCKED • $' + formatMoney(tire.cost);
+        card.disabled = !owned && gameState.cash < tire.cost;
+        card.classList.toggle('locked', !owned);
+      });
+
+      // Update button states without rebuilding the whole DOM every frame
+      const buttons = document.querySelectorAll('.buy-btn');
+      buttons.forEach((btn, idx) => {
+        const upgrade = gameState.upgrades[idx];
+        const cost = getUpgradeCost(upgrade);
+        const card = btn.parentElement;
+        const nameEl = card.querySelector('.upgrade-name');
+        const descEl = card.querySelector('.upgrade-desc');
+        if (gameState.cash >= cost) {
+          btn.disabled = false;
+          btn.textContent = `$${formatMoney(cost)}`;
+          nameEl.textContent = upgrade.name;
+          descEl.textContent = formatUpgradeDesc(upgrade.desc);
+          card.classList.add('affordable');
+          card.classList.remove('locked');
+        } else {
+          btn.disabled = true;
+          btn.textContent = 'LOCKED';
+          if (upgrade.count > 0) {
+            nameEl.textContent = upgrade.name;
+            descEl.textContent = formatUpgradeDesc(upgrade.desc);
+          } else {
+            nameEl.textContent = '🔒 Classified Upgrade';
+            descEl.textContent = `Unlock at $${formatMoney(cost)} cash`;
+          }
+          card.classList.remove('affordable');
+          card.classList.add('locked');
+        }
+      });
+    }
+
+    // --- Occasional full-screen flying cars ---
+    const flybyLayer = document.getElementById('flyby-layer');
+    const flybyCars = ['🏎️', '🚗', '🏁', '🏎️', '🚙'];
+    const flybyTrails = ['#ff241f', '#00d2be', '#ffd12b', '#8ab4ff', '#ffffff'];
+
+    function launchFlyingCar() {
+      const car = document.createElement('span');
+      const flyLeft = Math.random() > 0.5;
+      const speed = (2.8 + Math.random() * 2.2).toFixed(1);
+
+      car.className = `flyby-car ${flyLeft ? 'flyby-left' : ''}`;
+      car.textContent = flybyCars[Math.floor(Math.random() * flybyCars.length)];
+      car.style.top = `${12 + Math.random() * 68}%`;
+      car.style.setProperty('--flyby-speed', `${speed}s`);
+      car.style.setProperty('--flyby-trail', flybyTrails[Math.floor(Math.random() * flybyTrails.length)]);
+
+      flybyLayer.appendChild(car);
+      car.addEventListener('animationend', () => car.remove(), { once: true });
+    }
+
+    function scheduleFlyingCar() {
+      const delay = 5000 + Math.random() * 10000;
+      setTimeout(() => {
+        launchFlyingCar();
+        scheduleFlyingCar();
+      }, delay);
+    }
+
+    // --- Utility Buttons ---
+    document.getElementById('save-btn').addEventListener('click', () => {
+      saveGame();
+      alert('Progress saved!');
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      if (confirm('Reset all garage progress and cash?')) {
+        localStorage.removeItem('garageTycoonSave');
+        location.reload();
+      }
+    });
+
+    // --- Game Loops ---
+    // Add passive income 10 times per second for smooth counting
+    setInterval(() => {
+      if (gameState.cps > 0) {
+        gameState.cash += gameState.cps / 10;
+        gameState.lifetimeEarned += gameState.cps / 10;
+        updateUI();
+      }
+    }, 100);
+
+    // Auto-save every 15 seconds
+    setInterval(saveGame, 15000);
+
+    // --- Initialize ---
+    loadGame();
+    renderShop();
+    renderTireShop();
+    updateUI();
+    setTimeout(scheduleFlyingCar, 2500);
+  </script>
+</body>
+</html>
