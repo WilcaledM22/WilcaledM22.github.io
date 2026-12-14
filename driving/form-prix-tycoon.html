@@ -35,11 +35,11 @@
       </div>
 
       <div class="car-stage">
-        <span class="click-prompt">Click to tune &amp; earn</span>
+        <span class="click-prompt">Press the tire to tune &amp; earn</span>
         <span id="active-tire-label" class="active-tire-label">HARD • 1×</span>
-        <button id="car-btn" class="tire-hard" aria-label="Tune the car to earn cash">
+        <div id="car-btn" class="tire-hard" role="img" aria-label="Formula 1 tire">
           <span class="car-emoji">🏎️</span>
-        </button>
+        </div>
       </div>
 
       <div class="milestone-box">
@@ -69,6 +69,8 @@
       clickPower: 1,
       cps: 0,
       lifetimeEarned: 0,
+      flybyAwards: 0,
+      flybyAwardEarned: 0,
       selectedTire: 'hard',
       ownedTires: ['hard'],
       upgrades: [
@@ -183,6 +185,7 @@
       });
 
       lapSound.addEventListener('ended', () => lapSound.remove(), { once: true });
+      return lapSound;
     }
 
     // --- Sound Effects ---
@@ -191,7 +194,7 @@
     function getAudioContext() {
       if (!audioContext) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) audioContext = new AudioContextClass();
+        if (AudiocontextClass) audioContext = new AudioContextClass();
       }
       if (audioContext?.state === 'suspended') audioContext.resume();
       return audioContext;
@@ -354,6 +357,8 @@
         const parsed = JSON.parse(saved);
         gameState.cash = parsed.cash || 0;
         gameState.lifetimeEarned = parsed.lifetimeEarned || gameState.cash;
+        gameState.flybyAwards = parsed.flybyAwards || 0;
+        gameState.flybyAwardEarned = parsed.flybyAwardEarned || 0;
         if (Array.isArray(parsed.ownedTires) && parsed.ownedTires.length) {
           gameState.ownedTires = parsed.ownedTires;
         }
@@ -556,21 +561,40 @@
       }
     }
 
-    carBtn.addEventListener('click', (e) => {
+    const activeRevSounds = new Set();
+
+    function startTireSpin(lapSound) {
       carBtn.classList.remove('spinning');
       void carBtn.offsetWidth;
-      carBtn.classList.add('spinning');
-      spawnTireSmoke(carBtn);
 
-      playF1Rev();
+      carBtn.classList.add('spinning');
+
+      if (lapSound) {
+        activeRevSounds.add(lapSound);
+        lapSound.addEventListener('ended', () => {
+          activeRevSounds.delete(lapSound);
+          lapSound.remove();
+          if (activeRevSounds.size === 0) {
+            carBtn.classList.remove('spinning');
+          }
+        }, { once: true });
+        lapSound.addEventListener('error', () => {
+          activeRevSounds.delete(lapSound);
+          if (activeRevSounds.size === 0) {
+            carBtn.classList.remove('spinning');
+          }
+        }, { once: true });
+      }
+    }
+
+    carBtn.addEventListener('click', (e) => {
+      spawnTireSmoke(carBtn);
+      const lapSound = playF1Rev();
+      startTireSpin(lapSound);
       gameState.cash += gameState.clickPower;
       gameState.lifetimeEarned += gameState.clickPower;
       spawnFloatingText(e.clientX, e.clientY, `+$${formatMoney(gameState.clickPower)}`);
       updateUI();
-    });
-
-    carBtn.addEventListener('animationend', () => {
-      carBtn.classList.remove('spinning');
     });
 
     function spawnFloatingText(x, y, text) {
@@ -655,12 +679,12 @@
         [1_000_000_000_000_000_000_000_000_000_000, 'World Constructors Champion', '🏭'],
         [5_000_000_000_000_000_000_000_000_000_000, 'World Drivers Champion', '👑'],
         [25_000_000_000_000_000_000_000_000_000_000, 'Triple Crown Driver', '3️⃣'],
-        [100_000_000_000_000_000_000_000_000_000_000, 'Hall of Fame Legend', '🏛️'],
-        [500_000_000_000_000_000_000_000_000_000_000, 'F1 Team Owner', '💼'],
+        [100_000_000_000_000_000_000_000_000_000, 'Hall of Fame Legend', '🏛️'],
+        [500_000_000_000_000_000_000_000_000_000, 'F1 Team Owner', '💼'],
         [1_000_000_000_000_000_000_000_000_000_000_000, 'Formula Federation President', '🎖️'],
         [5_000_000_000_000_000_000_000_000_000_000_000, 'FORM Prix Planetary Champion', '🌍'],
         [25_000_000_000_000_000_000_000_000_000_000_000, 'Galactic FORM Prix Champion', '🌌'],
-        [100_000_000_000_000_000_000_000_000_000_000, 'Interstellar Team Principal', '🛰️'],
+        [100_000_000_000_000_000_000_000_000_000, 'Interstellar Team Principal', '🛰️'],
         [500_000_000_000_000_000_000_000_000_000, 'Quantum Racing Champion', '⚛️'],
         [1_000_000_000_000_000_000_000_000_000_000_000, 'Time-Trial Pole Legend', '⌛'],
         [5_000_000_000_000_000_000_000_000_000_000_000, 'Reality FORM Prix Champion', '🧿'],
@@ -735,18 +759,73 @@
     // --- Occasional full-screen flying cars ---
     const flybyLayer = document.getElementById('flyby-layer');
     const flybyCars = ['🏎️', '🚗', '🏁', '🏎️', '🚙'];
+    const specialFlybyCars = ['👑', '💎', '⚡', '🌟', '🏆'];
     const flybyTrails = ['#ff241f', '#00d2be', '#ffd12b', '#8ab4ff', '#ffffff'];
+
+    function catchFlyingCar(car) {
+      if (car.dataset.caught === 'true') return;
+      car.dataset.caught = 'true';
+
+      const balanceAward = Math.floor(gameState.cash * 0.02);
+      const minimumAward = Math.max(10, gameState.clickPower * 10);
+      const emojiBonus = car.dataset.emoji === '🏁' ? 1.5 : car.dataset.emoji === '🏎️' ? 1.25 : 1;
+      const isSpecial = car.dataset.special === 'true';
+      const award = isSpecial
+        ? Math.floor(gameState.cash * 2)
+        : Math.max(minimumAward, Math.floor(balanceAward * emojiBonus));
+
+      gameState.cash += award;
+      gameState.lifetimeEarned += award;
+      gameState.flybyAwards += 1;
+      gameState.flybyAwardEarned += award;
+
+      car.classList.add('caught');
+      playChaChing();
+      const rect = car.getBoundingClientRect();
+      spawnFloatingText(
+        rect.left + rect.width / 2,
+        rect.top,
+        isSpecial
+          ? `🌟 SPECIAL AWARD +$${formatMoney(award)} (200%)`
+          : `🏆 FLYBY AWARD +$${formatMoney(award)}`
+      );
+      updateUI();
+      saveGame();
+
+      setTimeout(() => car.remove(), 260);
+    }
 
     function launchFlyingCar() {
       const car = document.createElement('span');
       const flyLeft = Math.random() > 0.5;
-      const speed = (2.8 + Math.random() * 2.2).toFixed(1);
+      const isSpecial = Math.random() < 0.15;
+      const speed = isSpecial
+        ? (1.15 + Math.random() * 0.85).toFixed(1)
+        : (2.8 + Math.random() * 2.2).toFixed(1);
+      const emoji = isSpecial
+        ? specialFlybyCars[Math.floor(Math.random() * specialFlybyCars.length)]
+        : flybyCars[Math.floor(Math.random() * flybyCars.length)];
 
-      car.className = `flyby-car ${flyLeft ? 'flyby-left' : ''}`;
-      car.textContent = flybyCars[Math.floor(Math.random() * flybyCars.length)];
+      car.className = `flyby-car ${flyLeft ? 'flyby-left' : ''}${isSpecial ? ' flyby-special' : ''}`;
+      car.textContent = emoji;
+      car.dataset.emoji = emoji;
+      car.dataset.special = isSpecial ? 'true' : 'false';
+      car.setAttribute('role', 'button');
+      car.setAttribute('tabindex', '0');
+      car.setAttribute('aria-label', isSpecial
+        ? 'Catch this special emoji for a 200 percent cash award'
+        : 'Catch this emoji for a cash award');
       car.style.top = `${12 + Math.random() * 68}%`;
       car.style.setProperty('--flyby-speed', `${speed}s`);
-      car.style.setProperty('--flyby-trail', flybyTrails[Math.floor(Math.random() * flybyTrails.length)]);
+      car.style.setProperty('--flyby-trail', isSpecial ? '#ffd12b' : flybyTrails[Math.floor(Math.random() * flybyTrails.length)]);
+
+      car.addEventListener('click', () => catchFlyingCar(car));
+      car.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          catchFlyingCar(car);
+        }
+      });
 
       flybyLayer.appendChild(car);
       car.addEventListener('animationend', () => car.remove(), { once: true });

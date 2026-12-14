@@ -259,7 +259,7 @@ header h1 {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  cursor: pointer;
+  cursor: default;
   border: 8px solid #141416;
   border-radius: 50%;
   color: #fff;
@@ -329,13 +329,13 @@ header h1 {
 }
 
 #car-btn.spinning {
-  animation: wheel-spin 0.8s cubic-bezier(.2,.75,.25,1);
+  animation: wheel-spin 2s linear;
 }
 
 @keyframes wheel-spin {
   0% { transform: rotate(0deg) scale(1); }
-  45% { transform: rotate(360deg) scale(.94); }
-  100% { transform: rotate(720deg) scale(1); }
+  50% { transform: rotate(720deg) scale(.96); }
+  100% { transform: rotate(1440deg) scale(1); }
 }
 
 .tire-smoke {
@@ -713,6 +713,8 @@ button:focus-visible {
   filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85));
   will-change: transform, left, right;
   animation: flyby-right var(--flyby-speed) linear forwards;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .flyby-car::before {
@@ -735,6 +737,22 @@ button:focus-visible {
   transform: none;
 }
 
+.flyby-car:hover,
+.flyby-car:focus-visible {
+  filter: drop-shadow(0 0 16px #ffd12b) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85));
+  outline: none;
+  transform: scale(1.12);
+}
+
+.flyby-car.caught {
+  animation-play-state: paused;
+  pointer-events: none;
+  transform: scale(1.8) rotate(8deg) !important;
+  filter: drop-shadow(0 0 24px #77ff9e) !important;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  opacity: 0;
+}
+
 @keyframes flyby-right {
   0% { left: -12rem; transform: translateY(0) rotate(-2deg) scaleX(-1); }
   45% { transform: translateY(-12px) rotate(1deg) scaleX(-1); }
@@ -745,6 +763,26 @@ button:focus-visible {
   0% { right: -12rem; transform: scaleX(1) translateY(0) rotate(-2deg); }
   45% { transform: scaleX(1) translateY(-12px) rotate(1deg); }
   100% { right: calc(100% + 12rem); transform: scaleX(1) translateY(8px) rotate(-1deg); }
+}
+
+@keyframes flybySpecialPulse {
+  0%, 100% { filter: drop-shadow(0 0 10px #ffd12b) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85)); }
+  50% { filter: drop-shadow(0 0 28px #fff3a6) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85)); }
+}
+
+.flyby-car.flyby-special {
+  z-index: 2;
+  font-size: clamp(3rem, 6vw, 5.5rem);
+  color: #fff;
+  animation-name: flyby-right, flybySpecialPulse;
+  animation-duration: var(--flyby-speed), 0.55s;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: 1, infinite;
+  animation-fill-mode: forwards, none;
+}
+
+.flyby-car.flyby-special.flyby-left {
+  animation-name: flyby-left, flybySpecialPulse;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -881,7 +919,7 @@ button:focus-visible {
   border-radius: 3px;
   background: #1b1b24;
   color: #fff;
-  cursor: pointer;
+  cursor: default;
   text-align: left;
 }
 
@@ -1009,103 +1047,4 @@ button:focus-visible {
 #mini-lap-car text {
   font-size: 15px;
   filter: drop-shadow(1px 2px 2px rgba(0,0,0,.8));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #mini-lap-motion {
-    display: none;
-  }
-}
-
-.launch-pedal {
-  position: fixed;
-  right: clamp(10px, 2vw, 28px);
-  top: 50%;
-  z-index: 900;
-  width: 82px;
-  height: 210px;
-  transform: translateY(-50%) perspective(180px) rotateY(-8deg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 10px 16px;
-  border: 5px solid #17171d;
-  border-radius: 20px 20px 12px 12px;
-  background:
-    repeating-linear-gradient(135deg, transparent 0 9px, rgba(255,255,255,.055) 9px 11px),
-    linear-gradient(90deg, #27272d, #08080b 45%, #27272d);
-  color: #fff;
-  box-shadow:
-    inset 0 0 0 3px #4a4a52,
-    8px 10px 24px rgba(0,0,0,.55),
-    0 0 18px rgba(225,6,0,.12);
-  cursor: pointer;
-  transition: transform .09s ease, filter .12s ease, box-shadow .12s ease;
-  user-select: none;
-}
-
-.launch-pedal::before,
-.launch-pedal::after {
-  content: "";
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  height: 3px;
-  border-radius: 50%;
-  background: repeating-linear-gradient(90deg, #777781 0 5px, #19191d 5px 10px);
-}
-
-.launch-pedal::before { top: 58px; }
-.launch-pedal::after { bottom: 48px; }
-
-.launch-pedal:hover {
-  filter: brightness(1.12);
-  box-shadow:
-    inset 0 0 0 3px #5a5a64,
-    8px 10px 24px rgba(0,0,0,.55),
-    0 0 24px rgba(225,6,0,.24);
-}
-
-.launch-pedal:active,
-.launch-pedal.launching {
-  transform: translateY(-50%) perspective(180px) rotateY(-8deg) scale(.94) translateX(-5px);
-  filter: brightness(1.2);
-}
-
-.pedal-top {
-  font-size: .55rem;
-  letter-spacing: 1.5px;
-  color: #aaaab2;
-}
-
-.pedal-gt {
-  font-family: Impact, "Arial Black", sans-serif;
-  font-size: 1.65rem;
-  font-style: italic;
-  color: #ffd12b;
-  text-shadow: 2px 2px 0 #111;
-}
-
-.pedal-label {
-  font-family: Impact, "Arial Black", sans-serif;
-  font-size: .72rem;
-  letter-spacing: 1px;
-  color: #fff;
-}
-
-#launch-player {
-  position: fixed;
-  width: 1px;
-  height: 1px;
-  left: -10px;
-  bottom: 0;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
-#launch-player iframe {
-  width: 1px !important;
-  height: 1px !important;
 }
