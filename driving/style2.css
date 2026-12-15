@@ -329,7 +329,7 @@ header h1 {
 }
 
 #car-btn.spinning {
-  animation: wheel-spin 2s linear;
+  animation: wheel-spin var(--wheel-spin-duration, 2s) linear;
 }
 
 @keyframes wheel-spin {
@@ -367,6 +367,39 @@ header h1 {
   100% {
     opacity: 0;
     transform: translate(var(--smoke-x), var(--smoke-y)) scale(1.8);
+  }
+}
+
+.tire-rubber {
+  --rubber-x: 60px;
+  --rubber-y: 30px;
+  --rubber-spin: 360deg;
+  --rubber-width: 16px;
+  position: fixed;
+  z-index: 8;
+  width: var(--rubber-width);
+  height: 7px;
+  margin-left: calc(var(--rubber-width) / -2);
+  margin-top: -3px;
+  border: 1px solid rgba(137, 137, 145, 0.45);
+  border-radius: 65% 25% 60% 35%;
+  background: linear-gradient(110deg, #77777c 0%, #29292d 32%, #080809 78%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  animation: tire-rubber-fly 0.62s cubic-bezier(.15, .65, .35, 1) forwards;
+}
+
+@keyframes tire-rubber-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0) scale(.45);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--rubber-x), var(--rubber-y)) rotate(var(--rubber-spin)) scale(.8);
   }
 }
 
@@ -737,6 +770,16 @@ button:focus-visible {
   transform: none;
 }
 
+@keyframes flyby-right {
+  from { left: -20rem; }
+  to { left: 100%; }
+}
+
+@keyframes flyby-left {
+  from { right: -20rem; }
+  to { right: 100%; }
+}
+
 .flyby-car:hover,
 .flyby-car:focus-visible {
   filter: drop-shadow(0 0 16px #ffd12b) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85));
@@ -753,41 +796,75 @@ button:focus-visible {
   opacity: 0;
 }
 
-@keyframes flyby-right {
-  0% { left: -12rem; transform: translateY(0) rotate(-2deg) scaleX(-1); }
-  45% { transform: translateY(-12px) rotate(1deg) scaleX(-1); }
-  100% { left: calc(100% + 12rem); transform: translateY(8px) rotate(-1deg) scaleX(-1); }
+.flyby-car.crashed {
+  animation: car-crash 0.68s cubic-bezier(.2, .75, .25, 1) forwards !important;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 10px 4px rgba(0, 0, 0, 0.9))
+    saturate(0.75)
+    !important;
 }
 
-@keyframes flyby-left {
-  0% { right: -12rem; transform: scaleX(1) translateY(0) rotate(-2deg); }
-  45% { transform: scaleX(1) translateY(-12px) rotate(1deg); }
-  100% { right: calc(100% + 12rem); transform: scaleX(1) translateY(8px) rotate(-1deg); }
+.flyby-car.crashed::before {
+  display: none;
 }
 
-@keyframes flybySpecialPulse {
-  0%, 100% { filter: drop-shadow(0 0 10px #ffd12b) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85)); }
-  50% { filter: drop-shadow(0 0 28px #fff3a6) drop-shadow(0 8px 8px rgba(0, 0, 0, 0.85)); }
+.flyby-car.crashed::after {
+  content: "💥";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 2.2em;
+  line-height: 1;
+  transform: translate(-50%, -50%) scale(0);
+  animation: crash-burst 0.55s ease-out forwards;
+  filter: drop-shadow(0 0 14px #ffb000);
 }
 
-.flyby-car.flyby-special {
-  z-index: 2;
-  font-size: clamp(3rem, 6vw, 5.5rem);
-  color: #fff;
-  animation-name: flyby-right, flybySpecialPulse;
-  animation-duration: var(--flyby-speed), 0.55s;
-  animation-timing-function: linear, ease-in-out;
-  animation-iteration-count: 1, infinite;
-  animation-fill-mode: forwards, none;
+.crash-debris {
+  position: fixed;
+  z-index: 12;
+  width: 8px;
+  height: 5px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: #ff7a18;
+  box-shadow: 0 0 7px #ffb000;
+  animation: debris-fly 0.62s calc(var(--debris-delay) + 0.02s) ease-out forwards;
 }
 
-.flyby-car.flyby-special.flyby-left {
-  animation-name: flyby-left, flybySpecialPulse;
+@keyframes car-crash {
+  0% {
+    transform: scale(1.05) rotate(0deg);
+    opacity: 1;
+  }
+  18% {
+    transform: scale(1.25) rotate(-12deg) skewX(-5deg);
+  }
+  55% {
+    transform: scale(0.9) translateY(18px) rotate(28deg) skewX(8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.35) translateY(52px) rotate(76deg);
+    opacity: 0;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .flyby-car {
-    display: none;
+@keyframes crash-burst {
+  0% { transform: translate(-50%, -50%) scale(0) rotate(-20deg); opacity: 1; }
+  35% { transform: translate(-50%, -50%) scale(1.35) rotate(8deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.1) rotate(24deg); opacity: 0; }
+}
+
+@keyframes debris-fly {
+  0% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--debris-x)), calc(-50% + var(--debris-y))) scale(0.15) rotate(220deg);
+    opacity: 0;
   }
 }
 

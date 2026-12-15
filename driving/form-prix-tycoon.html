@@ -140,7 +140,8 @@
         { id: 'kerosene', name: 'Kinetic Core Engine', desc: '+$500,000,000,000,000,000,000,000,000 per second', baseCost: 2500000000000000000000, count: 0, type: 'auto', power: 500000000000000000000000000 },
         { id: 'worldchamp', name: 'World Championship Federation', desc: '+$1,000,000,000,000,000,000,000,000,000 per click', baseCost: 5000000000000000000000, count: 0, type: 'click', power: 1000000000000000000000000000 },
         { id: 'constellation', name: 'Constellation Race Series', desc: '+$5,000,000,000,000,000,000,000,000,000 per second', baseCost: 10000000000000000000000, count: 0, type: 'auto', power: 5000000000000000000000000000 },
-        { id: 'ultimate', name: 'Ultimate Velocity Supremacy', desc: '+$10,000,000,000,000,000,000,000,000,000 per click', baseCost: 25000000000000000000000, count: 0, type: 'click', power: 10000000000000000000000000000 }
+        { id: 'ultimate', name: 'Ultimate Velocity Supremacy', desc: '+$10,000,000,000,000,000,000,000,000,000 per click', baseCost: 25000000000000000000000, count: 0, type: 'click', power: 10000000000000000000000000000 },
+        { id: 'auto-clicker', name: 'Auto Clicker', desc: 'Each one automatically clicks once per second', baseCost: 5e33, count: 0, type: 'autoClicker', power: 1 }
       ]
     };
 
@@ -158,7 +159,7 @@
         image: 'https://res.cloudinary.com/jerrick/image/upload/v1544394885/fv8jzggrpalfr9dnqm8b.png'
       },
       rain: {
-        name: 'Rain Tire', compound: 'RAIN', color: '#00aaff', cost: 10000000000000000000000000000000000000, multiplier: 100000, revVolume: 1,
+        name: 'Rain Tire', compound: 'RAIN', color: '#00aaff', cost: 1000000000000000000000000000000000000, multiplier: 100000, revVolume: 1,
         image: 'https://www.pirelli.com/tyres/car/next/motorsport/assets/images?url=https%3A%2F%2Ftyre24.pirelli.com%2Fmotorsport%2Fassets%2Fmotorsport%2Fbanners%2Fpirelli-motorsport-car-Formula1-WetTyres-blu-senzaombra-2026.png&w=3840&q=75'
       }
     };
@@ -389,14 +390,16 @@
     function recalculateStats() {
       let clickTotal = 1;
       let autoTotal = 0;
+      let autoClickerTotal = 0;
 
       gameState.upgrades.forEach(u => {
         if (u.type === 'click') clickTotal += u.count * u.power;
         if (u.type === 'auto') autoTotal += u.count * u.power;
+        if (u.type === 'autoClicker') autoClickerTotal += u.count * u.power;
       });
 
       gameState.clickPower = clickTotal * tireTypes[gameState.selectedTire].multiplier;
-      gameState.cps = autoTotal;
+      gameState.cps = autoTotal + autoClickerTotal * gameState.clickPower;
     }
 
     function getUpgradeCost(upgrade) {
@@ -561,6 +564,27 @@
       }
     }
 
+    function spawnTireRubber(button) {
+      const rect = button.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const edgeY = rect.top + rect.height * 0.72;
+
+      for (let i = 0; i < 8; i++) {
+        const rubber = document.createElement('span');
+        const side = i % 2 === 0 ? -1 : 1;
+        const distance = 42 + Math.random() * 58;
+        rubber.className = 'tire-rubber';
+        rubber.style.left = `${centerX + side * (24 + Math.random() * 38)}px`;
+        rubber.style.top = `${edgeY + Math.random() * 24}px`;
+        rubber.style.setProperty('--rubber-x', `${side * distance}px`);
+        rubber.style.setProperty('--rubber-y', `${8 + Math.random() * 62}px`);
+        rubber.style.setProperty('--rubber-spin', `${(Math.random() - 0.5) * 900}deg`);
+        rubber.style.setProperty('--rubber-width', `${10 + Math.random() * 13}px`);
+        document.body.appendChild(rubber);
+        setTimeout(() => rubber.remove(), 650);
+      }
+    }
+
     const activeRevSounds = new Set();
 
     function startTireSpin(lapSound) {
@@ -587,10 +611,37 @@
       }
     }
 
-    carBtn.addEventListener('click', (e) => {
+    function triggerWheelClickEffects() {
       spawnTireSmoke(carBtn);
-      const lapSound = playF1Rev();
-      startTireSpin(lapSound);
+      spawnTireRubber(carBtn);
+      startTireSpin(playF1Rev());
+    }
+
+    function scheduleAutoClickEffect() {
+      const autoClicker = gameState.upgrades.find(upgrade => upgrade.type === 'autoClicker');
+      const clicksPerSecond = autoClicker?.count ?? 0;
+
+      if (clicksPerSecond > 0) {
+        const visualClicksPerSecond = Math.min(clicksPerSecond, 10);
+        carBtn.style.setProperty('--wheel-spin-duration', `${2 / visualClicksPerSecond}s`);
+        triggerWheelClickEffects();
+        const bounds = carBtn.getBoundingClientRect();
+        const earningsPerEffect = gameState.clickPower * clicksPerSecond / visualClicksPerSecond;
+        spawnFloatingText(
+          bounds.left + bounds.width / 2,
+          bounds.top + bounds.height / 2,
+          `+$${formatMoney(earningsPerEffect)}`
+        );
+        setTimeout(scheduleAutoClickEffect, 1000 / visualClicksPerSecond);
+        return;
+      }
+
+      carBtn.style.removeProperty('--wheel-spin-duration');
+      setTimeout(scheduleAutoClickEffect, 1000);
+    }
+
+    carBtn.addEventListener('click', (e) => {
+      triggerWheelClickEffects();
       gameState.cash += gameState.clickPower;
       gameState.lifetimeEarned += gameState.clickPower;
       spawnFloatingText(e.clientX, e.clientY, `+$${formatMoney(gameState.clickPower)}`);
@@ -761,6 +812,23 @@
     const flybyCars = ['🏎️', '🚗', '🏁', '🏎️', '🚙'];
     const specialFlybyCars = ['👑', '💎', '⚡', '🌟', '🏆'];
     const flybyTrails = ['#ff241f', '#00d2be', '#ffd12b', '#8ab4ff', '#ffffff'];
+    const vehicleFlybyEmojis = ['🏎️', '🚗', '🚙'];
+
+    function spawnCrashDebris(x, y) {
+      for (let i = 0; i < 8; i++) {
+        const debris = document.createElement('span');
+        const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
+        const distance = 38 + Math.random() * 54;
+        debris.className = 'crash-debris';
+        debris.style.left = `${x}px`;
+        debris.style.top = `${y}px`;
+        debris.style.setProperty('--debris-x', `${Math.cos(angle) * distance}px`);
+        debris.style.setProperty('--debris-y', `${Math.sin(angle) * distance}px`);
+        debris.style.setProperty('--debris-delay', `${Math.random() * 0.05}s`);
+        flybyLayer.appendChild(debris);
+        debris.addEventListener('animationend', () => debris.remove(), { once: true });
+      }
+    }
 
     function catchFlyingCar(car) {
       if (car.dataset.caught === 'true') return;
@@ -779,9 +847,18 @@
       gameState.flybyAwards += 1;
       gameState.flybyAwardEarned += award;
 
-      car.classList.add('caught');
       playChaChing();
       const rect = car.getBoundingClientRect();
+      const isVehicle = vehicleFlybyEmojis.includes(car.dataset.emoji);
+
+      if (isVehicle) {
+        car.classList.add('crashed');
+        car.setAttribute('aria-label', 'Car emoji crashed');
+        spawnCrashDebris(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      } else {
+        car.classList.add('caught');
+      }
+
       spawnFloatingText(
         rect.left + rect.width / 2,
         rect.top,
@@ -792,7 +869,7 @@
       updateUI();
       saveGame();
 
-      setTimeout(() => car.remove(), 260);
+      setTimeout(() => car.remove(), isVehicle ? 720 : 260);
     }
 
     function launchFlyingCar() {
@@ -800,7 +877,7 @@
       const flyLeft = Math.random() > 0.5;
       const isSpecial = Math.random() < 0.15;
       const speed = isSpecial
-        ? (1.15 + Math.random() * 0.85).toFixed(1)
+        ? (0.75 + Math.random() * 0.5).toFixed(2)
         : (2.8 + Math.random() * 2.2).toFixed(1);
       const emoji = isSpecial
         ? specialFlybyCars[Math.floor(Math.random() * specialFlybyCars.length)]
@@ -861,6 +938,9 @@
         updateUI();
       }
     }, 100);
+
+    // Increase the visible auto-click effect rate as more auto-clickers are bought.
+    setTimeout(scheduleAutoClickEffect, 1000);
 
     // Auto-save every 15 seconds
     setInterval(saveGame, 15000);
