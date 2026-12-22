@@ -822,7 +822,7 @@ button:focus-visible {
 }
 
 .crash-debris {
-  position: fixed;
+  position: absolute;
   z-index: 12;
   width: 8px;
   height: 5px;
@@ -1124,4 +1124,122 @@ button:focus-visible {
 #mini-lap-car text {
   font-size: 15px;
   filter: drop-shadow(1px 2px 2px rgba(0,0,0,.8));
+}
+
+/* Special flyby congratulation */
+.special-reward-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(3, 3, 7, 0.78);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.special-reward-modal.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.special-reward-card {
+  position: relative;
+  width: min(620px, 92vw);
+  padding: clamp(2rem, 6vw, 4rem);
+  text-align: center;
+  border: 3px solid #ffd12b;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 209, 43, 0.24), transparent 42%),
+    linear-gradient(145deg, #252532, #101018);
+  box-shadow:
+    0 0 0 8px rgba(225, 6, 0, 0.25),
+    0 24px 80px rgba(0, 0, 0, 0.9),
+    0 0 50px rgba(255, 209, 43, 0.35);
+  transform: scale(0.72);
+  transition: transform 0.35s cubic-bezier(.2, 1.35, .3, 1);
+}
+
+.special-reward-modal.visible .special-reward-card {
+  transform: scale(1);
+}
+
+.reward-burst {
+  position: absolute;
+  left: 50%;
+  top: -58px;
+  font-size: clamp(4rem, 10vw, 7rem);
+  line-height: 1;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 8px 18px rgba(255, 209, 43, 0.8));
+  animation: reward-spin 2.2s ease-in-out infinite;
+}
+
+.reward-kicker {
+  margin-top: 0.5rem;
+  color: #ffd12b;
+  font-weight: 900;
+  letter-spacing: 4px;
+}
+
+.special-reward-card h2 {
+  margin: 0.35rem 0 0.8rem;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: clamp(2.8rem, 9vw, 6rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow:
+    4px 4px 0 #e10600,
+    -2px -2px 0 #e10600,
+    0 0 22px rgba(255, 209, 43, 0.55);
+}
+
+.special-reward-card #special-reward-message {
+  margin: 0 auto 1.4rem;
+  font-size: clamp(1.1rem, 3vw, 1.55rem);
+  line-height: 1.5;
+}
+
+.special-reward-card #special-reward-message strong {
+  display: block;
+  margin-top: 0.35rem;
+  color: #75ffcf;
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  text-shadow: 3px 3px 0 #087c69;
+}
+
+.special-reward-close {
+  min-width: 180px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  padding: 0.85rem 1.4rem;
+  background: linear-gradient(180deg, #ff3a31, #b40904);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(225, 6, 0, 0.4);
+}
+
+.special-reward-close:hover,
+.special-reward-close:focus-visible {
+  background: #ffd12b;
+  color: #111;
+  border-color: #111;
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+@keyframes reward-spin {
+  0%, 100% { transform: translateX(-50%) rotate(-8deg) scale(1); }
+  50% { transform: translateX(-50%) rotate(8deg) scale(1.12); }
 }

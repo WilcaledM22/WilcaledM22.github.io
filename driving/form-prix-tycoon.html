@@ -10,6 +10,16 @@
 <body>
 <div id="flyby-layer" aria-hidden="true"></div>
 
+  <div id="special-reward-modal" class="special-reward-modal" role="dialog" aria-modal="true" aria-labelledby="special-reward-title" aria-describedby="special-reward-message" aria-hidden="true">
+    <div class="special-reward-card">
+      <div class="reward-burst" aria-hidden="true">🌟</div>
+      <p class="reward-kicker">SPECIAL EMOJI CAUGHT</p>
+      <h2 id="special-reward-title">Congratulations!</h2>
+      <p id="special-reward-message">You clicked the special emoji!</p>
+      <button id="close-special-reward" class="special-reward-close" type="button">Awesome!</button>
+    </div>
+  </div>
+
   <header>
     <h1>FORM PRIX TYCOON</h1>
     <div class="controls">
@@ -814,18 +824,18 @@
     const flybyTrails = ['#ff241f', '#00d2be', '#ffd12b', '#8ab4ff', '#ffffff'];
     const vehicleFlybyEmojis = ['🏎️', '🚗', '🚙'];
 
-    function spawnCrashDebris(x, y) {
+    function spawnCrashDebris(car) {
       for (let i = 0; i < 8; i++) {
         const debris = document.createElement('span');
         const angle = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
         const distance = 38 + Math.random() * 54;
         debris.className = 'crash-debris';
-        debris.style.left = `${x}px`;
-        debris.style.top = `${y}px`;
+        debris.style.left = '50%';
+        debris.style.top = '50%';
         debris.style.setProperty('--debris-x', `${Math.cos(angle) * distance}px`);
         debris.style.setProperty('--debris-y', `${Math.sin(angle) * distance}px`);
         debris.style.setProperty('--debris-delay', `${Math.random() * 0.05}s`);
-        flybyLayer.appendChild(debris);
+        car.appendChild(debris);
         debris.addEventListener('animationend', () => debris.remove(), { once: true });
       }
     }
@@ -848,13 +858,22 @@
       gameState.flybyAwardEarned += award;
 
       playChaChing();
+      if (isSpecial) showSpecialReward(award);
       const rect = car.getBoundingClientRect();
       const isVehicle = vehicleFlybyEmojis.includes(car.dataset.emoji);
+
+      // Stop the flyby animation and freeze this exact on-screen position.
+      // Otherwise replacing a flyby animation (especially flyby-left) restores
+      // the element's base right/left position and makes it jump across the screen.
+      car.getAnimations().forEach((animation) => animation.cancel());
+      car.style.left = `${rect.left}px`;
+      car.style.top = `${rect.top}px`;
+      car.style.right = 'auto';
 
       if (isVehicle) {
         car.classList.add('crashed');
         car.setAttribute('aria-label', 'Car emoji crashed');
-        spawnCrashDebris(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        spawnCrashDebris(car);
       } else {
         car.classList.add('caught');
       }
@@ -868,8 +887,6 @@
       );
       updateUI();
       saveGame();
-
-      setTimeout(() => car.remove(), isVehicle ? 720 : 260);
     }
 
     function launchFlyingCar() {
@@ -915,6 +932,38 @@
         scheduleFlyingCar();
       }, delay);
     }
+
+    function showSpecialReward(award) {
+      const modalEl = document.getElementById('special-reward-modal');
+      const titleEl = document.getElementById('special-reward-title');
+      const messageEl = document.getElementById('special-reward-message');
+      const closeBtn = document.getElementById('close-special-reward');
+
+      titleEl.textContent = 'Congratulations!';
+      messageEl.innerHTML = `You clicked the special one!<br><strong>You earned $${formatMoney(award)}</strong>`;
+      modalEl.classList.add('visible');
+      modalEl.setAttribute('aria-hidden', 'false');
+      closeBtn.focus();
+    }
+
+    function hideSpecialReward() {
+      const modalEl = document.getElementById('special-reward-modal');
+      modalEl.classList.remove('visible');
+      modalEl.setAttribute('aria-hidden', 'true');
+    }
+
+    const closeSpecialReward = document.getElementById('close-special-reward');
+    const specialRewardModal = document.getElementById('special-reward-modal');
+
+    closeSpecialReward.addEventListener('click', hideSpecialReward);
+    specialRewardModal.addEventListener('click', (event) => {
+      if (event.target === specialRewardModal) hideSpecialReward();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && specialRewardModal.classList.contains('visible')) {
+        hideSpecialReward();
+      }
+    });
 
     // --- Utility Buttons ---
     document.getElementById('save-btn').addEventListener('click', () => {
