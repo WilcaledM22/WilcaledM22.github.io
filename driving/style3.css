@@ -1,0 +1,141 @@
+:root {
+  --asphalt: #2f3440;
+  --sky: #dbe9f6;
+  --ink: #17202e;
+  --line: #ffd23f;
+  --red: #d92d20;
+  --w: clamp(80px, 16vw, 130px);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 1rem;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: Lexend, system-ui, sans-serif;
+}
+
+main { max-width: 900px; margin: auto; }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+h1 {
+  margin: 0 auto 0 0;
+  font: 400 2.4rem "Racing Sans One", Impact, sans-serif;
+}
+
+select, button { font: inherit; padding: .5rem .8rem; border-radius: 6px; }
+
+button {
+  background: var(--red);
+  color: #fff;
+  border: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#track {
+  margin-top: 1rem;
+  background: var(--asphalt);
+  border: solid transparent;
+  border-width: 10px 0;
+  border-image: repeating-linear-gradient(90deg, var(--red) 0 24px, #fff 24px 48px) 10;
+}
+
+.lane { padding: .3rem .5rem; border-bottom: 3px dashed var(--line); }
+.lane:last-child { border-bottom: 0; }
+.name { color: #fff; font-size: .8rem; }
+
+.road {
+  position: relative;
+  height: calc(var(--w) * .33 + 8px);
+  border-right: 12px dotted #fff;
+}
+
+.car {
+  position: absolute;
+  bottom: 2px;
+  left: calc(var(--p, 0) * (100% - var(--w)));
+  width: var(--w);
+  color: var(--paint);
+}
+
+.car svg { display: block; width: 100%; }
+
+.spin { transform-box: fill-box; transform-origin: center; }
+.car.racing .spin { animation: spin .35s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.car.boost::after {
+  content: "";
+  position: absolute;
+  right: 96%;
+  top: 50%;
+  width: 45%;
+  height: 22%;
+  background: linear-gradient(90deg, transparent, #f97316, #facc15, #fff);
+  border-radius: 50% 0 0 50%;
+}
+
+#countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 32, 46, .55);
+  pointer-events: none;
+}
+
+#countdown[hidden] { display: none; }
+#countdown.go { background: none; }
+
+#countdown span {
+  font: 400 clamp(8rem, 35vw, 18rem)/1 "Racing Sans One", Impact, sans-serif;
+  color: var(--line);
+  text-shadow: 0 8px 0 var(--ink);
+  animation: pop .5s ease-out;
+}
+
+#countdown.go span { color: #22c55e; }
+@keyframes pop { from { transform: scale(2); opacity: 0; } }
+
+.dash { display: flex; flex-wrap: wrap; gap: 2rem; margin-top: 1rem; }
+.dash b { font: 400 1.8rem "Racing Sans One", Impact, sans-serif; }
+
+#text {
+  background: #fff;
+  padding: 1.2rem;
+  border-radius: 8px;
+  font-size: 1.3rem;
+  line-height: 1.7;
+  user-select: none;
+  min-height: 7rem;
+}
+
+.done { color: #15803d; }
+.now { background: var(--line); text-decoration: underline; }
+.bad { background: var(--red); color: #fff; }
+
+#input {
+  width: 100%;
+  padding: .9rem;
+  font: inherit;
+  font-size: 1.2rem;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+}
+
+#input.wrong { border-color: var(--red); background: #ffe3e0; }
+:focus-visible { outline: 3px solid #1f7ae0; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .car.racing .spin, #countdown span { animation: none; }
+}
